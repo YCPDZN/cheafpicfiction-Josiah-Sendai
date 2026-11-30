@@ -2,7 +2,7 @@
 
 A browser action game in a prologue and four chapters, with a branching ending. November 2018: civil servant Josiah Richards, on leave from the British Cabinet Office, lands at Sendai Airport hunting Tajiri Juko, the man behind the Camden Attack of 31 October 2018. Within minutes the hunt turns to demon spirits, and the two-faced Demon King Ryōmen Sukuna is watching, and mocking him.
 
-Built with [three.js](https://threejs.org) r170 (loaded from jsDelivr). No build step.
+Built with [three.js](https://threejs.org) r170. Fully offline: everything the game needs, including three.js, the fonts and the menu music, is in this folder.
 
 ## Chapters
 
@@ -26,27 +26,38 @@ The menu has **New Game**, **Continue** (your latest chapter), **Chapters** (rep
 
 ## Run it
 
-Serve the folder over HTTP. The ES module import of `game.js` won't load from `file://`.
+Double-click `index.html`. No server or internet connection is needed.
+
+### After editing the code
+
+The game's code (`game.js`, `chapters.js`, `worlds.js`, `demons.js`, `kit.js`, `poses.js`, `menu.js`) is packed, together with three.js, into `skg.bundle.js`, which is what `index.html` actually loads. After changing any of those files, rebuild the bundle (needs [Node.js](https://nodejs.org)):
 
 ```sh
-python3 -m http.server 8000
-# open http://localhost:8000
+npm install      # first time only
+npm run build
 ```
+
+Edits to `index.html` itself (menu text, layout, Sukuna's taunts) need no rebuild.
 
 ## Layout
 
 | Path | What it is |
 | --- | --- |
-| `index.html` | Main menu, menu scene, Sukuna taunts, chapter select, Codex, Settings |
+| `index.html` | Main menu, menu scene, Sukuna taunts, chapter select, Codex, Settings, and the embedded menu theme *I'M JUST JOSIAH (INSTRUMENTAL)* (loops on the title screen, pauses during play) |
+| `skg.bundle.js` | **Built file.** three.js plus all the game code below, as one script that works from `file://`. Rebuild with `npm run build` |
+| `main.js` | Entry point for the bundle: exposes the engine to `index.html` and starts the menu scene |
+| `menu.js` | The 3D menu scene: Josiah, the golden chains, embers, bloom |
 | `game.js` | Engine: cutscene runner, explore / fight / escape stages, combat, boss AI (melee, lunges, projectiles, beams, ritual channelling), QTE, HUD, camera |
 | `chapters.js` | The story: every chapter's bosses, dialogue, cutscenes and stages, and the Chapter 3 branch |
 | `worlds.js` | The places: airport, Jōzenji-dōri, train and Sendai Station, Kitayama cemetery (and its "domain" variant), Sendai Hospital |
 | `demons.js` | One parametric demon builder: the airport spirit, Tadai, Kazai, the woman on the train (with her transformation), Sukuna |
 | `kit.js` | Shared pieces: maths helpers, Josiah's props, chains, trails, particles and projectiles, synthesised audio |
 | `poses.js` | Josiah's animation library: pure pose functions for the rig |
+| `assets/fonts.css` | Offline copies of Big Shoulders Display, Zen Kaku Gothic New and Shippori Mincho B1 (SIL Open Font License), cut down to the characters the game uses |
 | `assets/josiah.js` | Rigged model, base64-embedded for the page |
 | `models/Josiah_Richards.glb` | Original model (rigid parts) |
 | `models/Josiah_Richards_rigged.glb` | Rigged and skinned model (19 bones) |
+| `package.json`, `tools/build_offline.mjs` | Builds `skg.bundle.js` |
 | `tools/build_rig.py` | Builds the rigged GLB from the original |
 | `tools/dump_poses.mjs`, `tools/render_poses.py` | Render a contact sheet of poses to check the rig |
 

@@ -1,0 +1,12 @@
+{
+  "name": "sendai-killing-games",
+  "private": true,
+  "description": "Builds skg.bundle.js so the game runs offline straight from index.html",
+  "scripts": {
+    "build": "node tools/build_offline.mjs"
+  },
+  "devDependencies": {
+    "esbuild": "^0.24.0",
+    "three": "0.170.0"
+  }
+}
