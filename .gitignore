@@ -1,0 +1,6 @@
+__pycache__/
+*.pyc
+poses.json
+poses.png
+node_modules/
+.DS_Store
