@@ -166,3 +166,10 @@ export function readyPose(o, t) {
   stance(o, t); arm(o, 'L', -0.5, 0.6, -0.6); arm(o, 'R', -0.5, 0.6, -0.6);
   o.Head = [0.12, 0, 0]; o.Hips[1] = 0; o.Spine[1] = 0; o.Chest[1] = 0; o.Neck[1] = 0;
 }
+// seated on a bench: thighs forward, knees bent, forearms resting on the thighs. look turns the head (radians).
+export function sitPose(o, t, look = 0) {
+  o.hipY = -0.43; o.Hips = [0, 0, 0]; o.Spine = [0.12, 0, 0]; o.Chest = [0.04 + Math.sin(t * 1.6) * 0.015, 0, 0];
+  o.Neck = [0.05, look * 0.4, 0]; o.Head = [0.08, look * 0.6, 0];
+  leg(o, 'L', -1.5, 1.5, 0.05, 0.1); leg(o, 'R', -1.5, 1.5, 0.05, 0.1);
+  arm(o, 'L', -0.65, 0.12, -0.75); arm(o, 'R', -0.65, 0.12, -0.75);
+}

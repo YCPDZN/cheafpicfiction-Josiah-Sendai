@@ -1,0 +1,622 @@
+// Sendai: Killing Games — the story. Six chapters, one branch:
+//   Prologue: Arrival (airport) → 1 Operation: Sendai (the city) → 2 The Sendai Station (the train) → 3 Ambush (Kitayama)
+//   → the QTE at the end of Chapter 3 decides: hit by Tadai's beam → 4A Flight (Sendai Hospital), dodge it → 4B The Final Showdown.
+// Each chapter: a world, its bosses (tuning + lines), cutscenes (timed events + an update that poses actors and the camera),
+// and stages (explore | fight | escape) that the engine in game.js runs.
+import {clamp, lerp, ease, seg, rnd} from './kit.js';
+import {buildAirport, carouselPoint, buildCity, buildStation, CARRIAGE, buildGrave, GRAVE, buildHospital, HOSPITAL} from './worlds.js';
+
+export const ORDER = ['prologue', 'ch1', 'ch2', 'ch3', 'ch4a', 'ch4b'];
+
+const SF = 'Ryōmen Sukuna · front face', SR = 'Ryōmen Sukuna · rear face', JR = 'Josiah Richards', HALE = 'Office (D. Hale)';
+const HEAL = [SR, 'Canned coffee. The elixir of the civil service.', 2.6, true];
+const IMMUNE = [SF, 'It has seen that trick already.', 2, true];
+const MOCKS = ['A clerk, after all.', 'Sixteen centuries, and they send us paperwork.', 'Get up, Richards. It is still waiting.', 'Shall we tell the Cabinet Office, or will you?', 'Your chains rattle so politely.'];
+
+// little helpers for cut scripts
+const walkTo = (P, x0, z0, x1, z1, k, speed = 1.1) => { P.x = lerp(x0, x1, k); P.z = lerp(z0, z1, k); P.yaw = Math.atan2(x1 - x0, z1 - z0); P.cine = k < 1 ? 'walk' : 'idle'; P.speed = k < 1 ? speed : 0; };
+const chainsIn = (P, t, a, b) => { P.chainsK = ease(seg(t, a, b)); };
+const beatSound = () => { let last = -1; return (G, t, rate = 1.2) => { const n = Math.floor(t * rate); if (n !== last) { last = n; G.A.beep(); } }; };
+
+/* ================================================================== */
+/* PROLOGUE · Arrival                                                   */
+/* ================================================================== */
+const ONRYO = {id: 'onryo', look: 'onryo', name: '待人の怨霊', sub: 'Machibito no Onryō, the Spirit Who Waits', hp: 1000, poise: [200, 250], p2: 0.5,
+  moves: {swipe: {dmg: 22, combo: [2, 3]}, lunge: {dmg: 28}, barrage: {n: [3, 5], shot: 'case', dmg: 15, speed: 12.5}, wail: {dmg: 26, r: 13}},
+  lines: {flash: [JR, 'Doesn\'t like the camera. Noted.', 2.2], p2: [[0.9, SF, 'Oh, now it remembers why it waited.', 2.6, true], [3.7, SR, 'Do try to keep up, Richards.', 2.4, true]]}};
+
+const prologue = {
+  id: 'prologue', label: 'Prologue', title: 'Arrival', world: buildAirport, music: 49,
+  card: {k: '仙台空港', n: 'Sendai Airport', d: 'Natori, Miyagi Prefecture · 14 November 2018, 23:52'},
+  bosses: [ONRYO], healLine: HEAL, flashImmuneLine: IMMUNE, mocks: MOCKS, firstStage: 'fight',
+  cuts: {
+    intro: {
+      len: 43,
+      ev: [
+        [0.05, G => G.title(true)],
+        [3.3, G => G.title(false)],
+        [3.6, G => G.A.jet()],
+        [9.0, G => { G.A.chime(); G.A.doors(); }],
+        [11.6, G => { G.phone(true, HALE, 'Land safe? Leave means leave, Josiah. Don\'t go looking for him.'); G.A.buzz(); }],
+        [14.4, G => G.phone(false)],
+        [14.6, G => G.say(JR, 'Too late for that.', 1.9)],
+        [20.4, G => G.say(JR, 'Last flight in, and not a soul about.', 2.4)],
+        [22.3, G => { G.W.flicker = 1.6; G.W.board('glitch'); G.A.buzzHum(); }],
+        [24.3, G => G.say(SF, 'Welcome to Sendai, civil servant.', 2.3, true)],
+        [24.4, G => G.A.growl(1)],
+        [26.0, G => G.W.board('sukuna')],
+        [26.8, G => G.say(SR, 'We have arranged for someone to meet you.', 2.4, true)],
+        [26.9, G => G.A.growl(0.72)],
+        [29.2, G => { G.W.lights('dark'); G.A.powerDown(); }],
+        [29.6, G => { G.W.lid = 1; G.A.burst(); G.FX.burst(0, 0.9, -5.6, 40, 0xff2a2a, 4); }],
+        [31.0, G => G.A.scream()],
+        [34.0, G => G.A.whoosh(0.6)],
+        [34.6, G => { G.flash(0.9); G.shake(1); G.A.impact(); G.FX.burst(0, 1.3, -3.4, 30, 0xff3030, 6); }],
+        [38.4, G => G.A.chains()],
+        [38.9, G => G.say(JR, 'Right then.', 2)],
+        [39.6, G => { G.nameCard(G.B.onryo, true); G.A.bossSting(); }],
+        [42.2, G => G.nameCard(null, false)]
+      ],
+      update(G, t) {
+        const {P, W} = G, B = G.B.onryo;
+        W.plane.position.x = -46 + clamp(t - 3, 0, 40) * 8.5;
+        W.doorK = t < 9 ? 0 : t < 15 ? ease(seg(t, 9, 10)) : 1 - ease(seg(t, 15, 16.5));
+        P.cine = 'idle'; P.speed = 0;
+        if (t < 9.6) { P.x = 0; P.z = 13.5; P.cine = 'hidden'; }
+        else if (t < 16) { const k = seg(t, 9.6, 16); P.x = 0.15; P.z = lerp(12.6, 6, k); P.yaw = Math.PI; P.cine = 'walk'; P.speed = 1.05; }
+        else if (t < 20) { const k = seg(t, 16, 20); P.x = lerp(0.15, 0, k); P.z = lerp(6, -3.4, k); P.yaw = Math.PI; P.cine = 'walk'; P.speed = 2.35; }
+        else if (t < 34.6) { P.x = 0; P.z = -3.4; P.yaw = Math.PI; P.cine = 'wait'; }
+        else if (t < 35.3) { const k = seg(t, 34.6, 35.3); P.z = lerp(-3.4, 1.4, 1 - (1 - k) * (1 - k)); P.cine = 'down'; }
+        else if (t < 37.4) { P.z = 1.4; P.cine = 'down'; }
+        else if (t < 38.5) { P.z = 1.4; P.cine = 'rise'; P.riseK = seg(t, 37.4, 38.5); }
+        else { P.z = 1.4; P.cine = 'ready'; }
+        const sk = seg(t, 23.5, 28.6), sp = carouselPoint(lerp(0.05, 0.662, ease(sk)));
+        W.suitcase.position.set(sp[0], 0.86, sp[1]); W.suitcase.visible = t > 23.5;
+        if (t < 29.7) B.state = 'hidden';
+        else if (t < 34.0) { const k = ease(seg(t, 29.7, 32.6)); Object.assign(B, {state: 'cine', x: 0, z: -6.0, y: lerp(-2.2, 0.45, k), scale: lerp(0.25, 1, k), yaw: 0, glow: t > 30.8 ? 1 : 0.3, lean: 0, anim: 'rise'}); }
+        else if (t < 34.6) { const k = seg(t, 34.0, 34.6); Object.assign(B, {z: lerp(-6.0, -4.0, k * k), y: lerp(0.45, 0.25, k), lean: 0.6, anim: 'lunge'}); }
+        else { const k = seg(t, 34.6, 38); Object.assign(B, {z: lerp(-4.0, -3.6, k), y: 0.4, lean: lerp(0.6, 0, k), anim: 'idle', glow: 0.5}); }
+        const s = G.shot;
+        if (t < 9) { const k = seg(t, 3.3, 9); s(lerp(-5, -2.2, k), 1.6, -10.4, lerp(-12, 6, k), 2.4, -30); }
+        else if (t < 16) s(1.25, 1.0, P.z - 3.5, 0, 1.55, P.z);
+        else if (t < 20) { const k = seg(t, 16, 20); s(lerp(9, 7.6, k), lerp(4.4, 3.6, k), lerp(3, -0.5, k), 0, 1.1, lerp(1, -4, k)); }
+        else if (t < 24) { const k = seg(t, 20, 24); s(lerp(2.1, 1.6, k), 1.75, lerp(-5.15, -4.95, k), 0, 1.55, -3.4); }
+        else if (t < 26 || (t >= 27.4 && t < 29.2)) s(-2.2, 1.25, -3.9, W.suitcase.position.x * 0.6, 0.85, W.suitcase.position.z);
+        else if (t < 27.4) s(13.2, 3.3, 0.9, 19.4, 4.2, 0);
+        else if (t < 34) { const k = seg(t, 29.2, 34); s(0.75, 0.55, lerp(-0.4, -1.1, k), 0, lerp(1.6, 2.9, k), -6); }
+        else if (t < 35.6) s(6, 1.7, -1.2, 0, 1.2, -1.2);
+        else { const a = lerp(0.3, 1.5, ease(seg(t, 35.6, 43))); s(Math.sin(a) * 4, 1.5, P.z + Math.cos(a) * -4, 0, 1.25, P.z - 0.6); }
+        chainsIn(P, t, 38.2, 39.6);
+      },
+      end: G => G.beginPlay('fight')
+    }
+  },
+  stages: {
+    fight: {kind: 'fight', objective: 'Banish the spirit waiting at baggage claim',
+      setup(G) {
+        const {W, P} = G;
+        W.lights('flicker'); W.board('delayed'); W.lid = 1; W.suitcase.visible = true; W.plane.position.x = 60; W.doorK = 0; W.flicker = 0;
+        const sp = carouselPoint(0.662); W.suitcase.position.set(sp[0], 0.86, sp[1]);
+        Object.assign(P, {x: 0, z: 1.4, yaw: Math.PI});
+        G.activate(G.B.onryo, {x: 0, z: -3.6, yaw: 0, think: 1.4});
+      },
+      win: G => G.endChapter({big: 'Spirit Banished', k: '怨霊退散', p: 'Ryōmen Sukuna, rear face: "One down. Sendai has a great many more who wait."', next: 'ch1', unlock: 'ch1'})}
+  }
+};
+
+/* ================================================================== */
+/* CHAPTER 1 · Operation: Sendai                                        */
+/* ================================================================== */
+const TADAI = (hp = 1100, thinkK = 1) => ({id: 'tadai', look: 'tadai', name: 'タダイ', sub: 'Tadai, the Lone Curse', hp, poise: [210, 260], p2: 0.5, speed: 2.4, thinkK,
+  ring: 0xa040ff, blood: 0xa040ff, lockY: 2.1,
+  moves: {swipe: {dmg: 21, combo: [2, 3]}, lunge: {dmg: 26}, barrage: {n: [3, 5], shot: 'orb', color: 0xa040ff, dmg: 14, speed: 11},
+    beam: {dmg: 30, w: 1.15, dur: 0.5, width: 0.9, color: 0xa040ff}, wail: {dmg: 24, r: 12}},
+  lines: {flash: ['Tadai', 'My eye! Your little light—', 2.2, true],
+    p2: [[0.8, 'Tadai', 'Brother. Brother, he is stronger than you said.', 2.6, true], [3.6, SF, 'Ha! Now the twins discover fear.', 2.4, true]]}});
+
+const ch1 = {
+  id: 'ch1', label: 'Chapter 1', title: 'Operation: Sendai', world: buildCity, music: 46,
+  card: {k: '作戦：仙台', n: 'Operation: Sendai', d: 'Jōzenji-dōri, Aoba-ku, Sendai · 15 November 2018, 01:20'},
+  bosses: [TADAI()], healLine: HEAL, flashImmuneLine: IMMUNE, mocks: [...MOCKS, 'Tadai counted your footsteps. He counted them all the way down.'], firstStage: 'explore',
+  cuts: {
+    intro: {
+      len: 23,
+      ev: [
+        [0.05, G => G.title(true)],
+        [3.4, G => G.title(false)],
+        [5.0, G => { G.phone(true, HALE, 'Airport police found the arrivals hall wrecked. Tell me that wasn\'t you.'); G.A.buzz(); }],
+        [8.6, G => { G.phone(false); G.say(JR, 'Technically, it was a suitcase.', 2.4); }],
+        [11.2, G => G.say(JR, 'Something was sent to meet my flight. Someone knew I was coming.', 3.2)],
+        [14.6, G => { G.say(SF, 'Clever clerk. Follow the smell of us, then.', 2.6, true); G.A.growl(1); }],
+        [17.4, G => { G.say(SR, 'There is one in this city who waits all alone. He has been counting the hours.', 3, true); G.A.growl(0.72); }],
+        [20.6, G => G.say(JR, 'Then I\'ll go and introduce myself.', 2.2)]
+      ],
+      update(G, t) {
+        const {P} = G;
+        if (t < 3.4) { P.x = 1.2; P.z = 31; P.cine = 'hidden'; }
+        else if (t < 12) walkTo(P, 1.2, 31, 1.2, 24, seg(t, 3.4, 12));
+        else { P.x = 1.2; P.z = 24; P.yaw = Math.PI; P.cine = 'idle'; P.speed = 0; P.look = Math.sin(t * 0.7) * 0.5; }
+        const s = G.shot;
+        if (t < 8) { const k = ease(seg(t, 0, 8)); s(lerp(3, 1.6, k), lerp(14, 2.4, k), lerp(14, 27.5, k), 0, lerp(2, 1.4, k), lerp(-10, 31 - 7 * seg(t, 3.4, 12), k)); }
+        else if (t < 14.4) s(-2.4, 1.5, P.z - 3.2, P.x, 1.55, P.z);
+        else if (t < 20.4) { const k = seg(t, 14.4, 20.4); s(lerp(1.2, 0.6, k), 1.7, P.z + 2.6, 0, lerp(2, 1.5, k), lerp(14, -20, k)); }
+        else s(1.4, 1.6, P.z - 2.4, 0, 1.55, P.z);
+      },
+      end: G => G.beginPlay('explore')
+    },
+    reveal: {
+      len: 13.4,
+      ev: [
+        [0.05, G => { G.W.lights('dark'); G.A.powerDown(); }],
+        [0.9, G => { G.A.burst(); G.FX.burst(0, 0.6, -20.5, 40, 0xa040ff, 4); }],
+        [2.6, G => G.say('Tadai', 'Josiah Richards. You walked the whole street. I counted your footsteps.', 3.3, true)],
+        [6.1, G => G.say('Tadai', 'My brother says you are not to reach Kitayama. So I have waited here for you. Alone.', 3.2, true)],
+        [9.4, G => { G.say(JR, 'You\'ll be waiting a while longer.', 2.2); G.A.chains(); }],
+        [10.2, G => { G.nameCard(G.B.tadai, true); G.A.bossSting(); G.W.lights('flicker'); }],
+        [12.8, G => G.nameCard(null, false)]
+      ],
+      update(G, t) {
+        const {P} = G, B = G.B.tadai;
+        Object.assign(P, {x: 0, z: -12, yaw: Math.PI, cine: t < 9.4 ? 'idle' : 'ready', speed: 0, look: 0});
+        const k = ease(seg(t, 0.9, 3.4));
+        Object.assign(B, {state: 'cine', x: 0, z: -20.5, y: lerp(-3, 0.4, k), scale: lerp(0.3, 1, k), yaw: 0, anim: t < 3.6 ? 'rise' : t > 6 && t < 9 ? 'beam' : 'idle', glow: t > 6 && t < 9 ? 1.6 : 0.7, lean: 0});
+        chainsIn(P, t, 9.4, 10.6);
+        const s = G.shot;
+        if (t < 2.6) s(0.9, 1.6, -9.6, 0, 1.6, -20.5);
+        else if (t < 6.1) { const kk = seg(t, 2.6, 6.1); s(lerp(-1.6, -1.0, kk), 3.1, -17.4, 0, 3.6, -20.5); }
+        else if (t < 9.4) s(0.25, 3.7, -18.6, 0, 3.7, -20.5);
+        else { const a = lerp(0.4, 1.4, ease(seg(t, 9.4, 13.4))); s(Math.sin(a) * 4, 1.5, -12 + Math.cos(a) * 4, 0, 1.3, -13); }
+      },
+      end: G => G.beginPlay('fight')
+    },
+    outro: {
+      len: 11,
+      ev: [
+        [0.4, G => G.say('Tadai', 'Not here. This is not where I end, Englishman.', 2.8, true)],
+        [3.4, G => G.say('Tadai', 'Go on to the station. My brother keeps friends on the last train.', 3, true)],
+        [6.6, G => { G.A.whoosh(0.4); G.FX.burst(G.B.tadai.x, 1, G.B.tadai.z, 30, 0xa040ff, 3); }],
+        [7.4, G => G.say(JR, 'Running home to his brother. Kitayama, then. Via Sendai Station.', 3.2)]
+      ],
+      start(G) { const B = G.B.tadai; B.demon.setOpacity(1); Object.assign(B, {state: 'cine', scale: 0.85, y: 0.1, anim: 'stagger', glow: 0.3}); G.W.lights('restore'); },
+      update(G, t) {
+        const {P} = G, B = G.B.tadai;
+        P.cine = 'ready'; P.speed = 0; P.yaw = Math.atan2(B.x - P.x, B.z - P.z);
+        B.yaw = Math.atan2(P.x - B.x, P.z - B.z);
+        const k = seg(t, 6.4, 7.6); B.y = lerp(0.1, -3.2, ease(k)); B.demon.setOpacity(1 - k);
+        if (k >= 1) B.state = 'hidden';
+        const dx = B.x - P.x, dz = B.z - P.z, l = Math.hypot(dx, dz) || 1;
+        G.shot(P.x - dx / l * 3 + dz / l * 1.6, 1.8, P.z - dz / l * 3 - dx / l * 1.6, B.x, 1.8, B.z);
+      },
+      end: G => G.endChapter({big: 'Curse Repelled', k: '撃退', p: 'Tadai sank into the dark beneath Jōzenji-dōri. Before he went, he named the last train.', next: 'ch2', unlock: 'ch2'})
+    }
+  },
+  stages: {
+    explore: {kind: 'explore', objective: 'Search Jōzenji-dōri for the curse spirit', markColor: 0xa040ff, retry: false,
+      setup(G) { G.W.lights('normal'); Object.assign(G.P, {x: 1.2, z: 24, yaw: Math.PI}); },
+      points: [
+        {x: 7.2, z: 18, obj: 'Investigate the scorched shutter', lines: [[JR, 'Scorch marks. Still warm. Whatever did this burns cold, and violet.', false, 3], [SF, 'Warmer, civil servant. Warmer.', true, 2.2]]},
+        {x: -7.2, z: 4, obj: 'Investigate the eye on the gyūtan shop', lines: [[JR, 'An eye. Painted on in something that isn\'t paint.', false, 2.8], [JR, 'It\'s looking down the road. At the crossing.', false, 2.4]]},
+        {x: 0, z: -12, r: 2.2, obj: 'Go to the crossing', lines: [[JR, 'Every light on the street is red.', false, 2.2]], on: G => { G.W.flicker = 1.5; G.A.buzzHum(); }}
+      ],
+      done: G => G.runCut('reveal')},
+    fight: {kind: 'fight', objective: 'Defeat Tadai',
+      setup(G) { G.W.lights('flicker'); Object.assign(G.P, {x: 0, z: -12, yaw: Math.PI}); G.activate(G.B.tadai, {x: 0, z: -20.5, yaw: 0, think: 1.4}); },
+      win: G => G.runCut('outro')}
+  }
+};
+
+/* ================================================================== */
+/* CHAPTER 2 · The Sendai Station                                       */
+/* ================================================================== */
+const HITOKUI = {id: 'hitokui', look: 'hitokui', name: '人喰い女', sub: 'Hitokui-onna, the Woman Who Eats', hp: 1050, poise: [190, 240], p2: 0.5, speed: 2.8,
+  scale: 1.18, hover: 0, bite: true, lockY: 1.8, ring: 0xff2030,
+  moves: {swipe: {dmg: 20, combo: [2, 4], w: 0.6, reach: 3.8}, lunge: {dmg: 30, speed: 16, w: 0.8}, barrage: {n: [3, 6], shot: 'arrow', color: 0xf4eee6, dmg: 13, speed: 15, gap: 0.22, y: 1.7},
+    wail: {dmg: 22, r: 11}},
+  lines: {flash: ['Hitokui-onna', 'The light! Not in my eyes!', 2, true],
+    p2: [[0.8, 'Hitokui-onna', 'I will start with the hands. Civil servants never use them anyway.', 3, true], [4.0, SR, 'She does talk with her mouth full.', 2.4, true]]}};
+const C = CARRIAGE, J_SEAT = {x: C.x1 + 0.34, z: 3.4}, HER = {x: C.x2 - 0.55, z: 1.6};
+
+const ch2 = {
+  id: 'ch2', label: 'Chapter 2', title: 'The Sendai Station', world: buildStation, music: 52,
+  card: {k: '仙台駅', n: 'The Sendai Station', d: 'Tōhoku Line, the last train in · 15 November 2018, 23:38'},
+  bosses: [HITOKUI], healLine: HEAL, flashImmuneLine: IMMUNE, mocks: [...MOCKS, 'She did say you smelled of gold.'], firstStage: 'fight',
+  cuts: {
+    intro: {
+      len: 45,
+      ev: [
+        [0.05, G => { G.title(true); G.W.riding = 1; }],
+        [3.4, G => G.title(false)],
+        [4.2, G => { G.phone(true, HALE, 'The airport, and now a street in Aoba-ku. Josiah, the Embassy is asking questions.'); G.A.buzz(); G.P.phoneOut = true; }],
+        [7.6, G => { G.phone(false); G.P.phoneOut = false; }],
+        [8.0, G => G.say('Woman on the phone', 'Mm. I\'m on the last train. No, no. I\'ve already eaten.', 3.2, true)],
+        [11.4, G => G.say('Woman on the phone', 'A salaryman from Izumi-chūō. Overtime every night. The tired ones are always so tender.', 3.6, true)],
+        [15.2, G => G.say(JR, '(…Tender?)', 1.8)],
+        [17.2, G => G.say('Woman on the phone', 'Kazai wants the foreigner kept away from Kitayama. Yes. He\'s on this train.', 3.4, true)],
+        [20.8, G => G.say('Woman on the phone', '…He\'s sitting right behind me.', 2.4, true)],
+        [23.4, G => G.say(JR, 'Evening.', 1.6)],
+        [25.2, G => { G.say('Woman', 'You smell of gold, Englishman. Gold, and canned coffee.', 3, true); G.A.growl(1.3); }],
+        [28.4, G => { G.A.stationChime(); G.say('Announcement', 'まもなく仙台、仙台です。 We will soon arrive at Sendai.', 3.2); }],
+        [29.0, G => G.A.trainBrake()],
+        [32.0, G => { G.say('Woman', 'I do so hate to eat in public.', 2.4, true); G.W.flicker = 1.4; }],
+        [34.2, G => { G.W.lights('dark'); G.A.powerDown(); }],
+        [34.8, G => { G.A.scream(); G.FX.burst(HER.x, 1.6, HER.z, 30, 0xff2030, 3); }],
+        [37.2, G => { G.A.doors(); }],
+        [37.6, G => { G.A.bite(); G.A.impact(); G.flash(0.7); G.shake(1); }],
+        [40.0, G => G.W.lights('flicker')],
+        [40.6, G => { G.say(JR, 'Mind the gap.', 1.8); G.A.chains(); }],
+        [41.6, G => { G.nameCard(G.B.hitokui, true); G.A.bossSting(); }],
+        [44.2, G => G.nameCard(null, false)]
+      ],
+      update(G, t, dt) {
+        const {P, W} = G, B = G.B.hitokui;
+        W.riding = t < 28.4 ? 1 : 1 - ease(seg(t, 28.4, 31.6)); W.braking = t > 28.6 && t < 31.6 ? Math.sin(Math.PI * seg(t, 28.6, 31.6)) : 0;
+        W.doorK = ease(seg(t, 36.8, 37.8));
+        W.drawClock(23, 38 + Math.floor(seg(t, 0, 31) * 3));
+        // Josiah: seated across from the doors, then thrown out onto the platform
+        if (t < 37.6) { Object.assign(P, {x: J_SEAT.x, z: J_SEAT.z, yaw: Math.PI / 2, cine: 'sit', speed: 0, look: t > 15 && t < 34 ? -0.4 : 0}); }
+        else if (t < 38.6) { const k = seg(t, 37.6, 38.6), e = 1 - (1 - k) * (1 - k); P.x = lerp(J_SEAT.x + 0.3, -2.6, e); P.z = lerp(J_SEAT.z, 5.2, e); P.yaw = -Math.PI / 2; P.cine = 'down'; P.cineY = Math.sin(Math.PI * k) * 0.8; }
+        else if (t < 39.4) { P.cineY = 0; P.cine = 'down'; }
+        else if (t < 40.4) { P.cine = 'rise'; P.riseK = seg(t, 39.4, 40.4); }
+        else P.cine = 'ready';
+        chainsIn(P, t, 40.4, 41.6);
+        // her: standing at the door holding the phone, turns, opens up, lunges, follows him out
+        const rv = ease(seg(t, 34.4, 36.6));
+        const anim = t < 34.2 ? 'disguise' : t < 37 ? 'rise' : t < 37.8 ? 'lunge' : 'idle';
+        let x = HER.x, z = HER.z, yaw = t < 20.6 ? Math.PI / 2 : -Math.PI / 2 + 0.25;
+        if (t >= 20.6 && t < 22) yaw = lerp(Math.PI / 2, Math.PI * 1.5 + 0.25, ease(seg(t, 20.6, 22)));
+        if (t >= 37 && t < 37.8) { const k = seg(t, 37, 37.8); x = lerp(HER.x, J_SEAT.x + 0.7, k); z = lerp(HER.z, J_SEAT.z, k); yaw = -Math.PI / 2; }
+        else if (t >= 37.8) { const k = ease(seg(t, 38, 40.6)); x = lerp(J_SEAT.x + 0.7, -3.4, k); z = lerp(J_SEAT.z, 1.2, k); yaw = Math.atan2(P.x - x, P.z - z); }
+        Object.assign(B, {state: 'cine', x, z, y: 0, yaw, reveal: rv, scale: lerp(1, 1.18, rv), anim, glow: 0.4 + rv, lean: anim === 'lunge' ? 0.5 : 0});
+        if (B.demon.phone) B.demon.phone.visible = t < 34.2;
+        // cameras, with a little sway while the train moves
+        const sw = Math.sin(t * 1.9) * 0.025 * W.riding;
+        const s = G.shot;
+        if (t < 8) { const k = ease(seg(t, 0, 8)); s(lerp(-7.2, -6.6, k), 1.75 + sw, lerp(-8.5, -4, k), -7.6, 1.15, 3.2); }
+        else if (t < 15.2) s(-8.2, 1.25 + sw, -1.2, HER.x, 1.85, HER.z);
+        else if (t < 17.2) s(-6.4, 1.2 + sw, 1.2, J_SEAT.x, 1.3, J_SEAT.z);
+        else if (t < 23.4) s(-7.4, 1.3 + sw, -1.6, HER.x, 1.8, HER.z + 0.6);
+        else if (t < 25.2) s(-6.3, 1.3 + sw, 5.6, J_SEAT.x, 1.25, J_SEAT.z);
+        else if (t < 28.4) s(-7.1, 1.85 + sw, 2.4, HER.x, 1.95, HER.z);
+        else if (t < 34.2) { const k = seg(t, 28.4, 34.2); s(-7.25, lerp(1.4, 1.3, k), lerp(8.5, 7.6, k), -7.3, 1.3, 0); }
+        else if (t < 37.4) s(-8.25, 1.35, -3.4, HER.x, 1.7 + rv * 0.4, HER.z);
+        else if (t < 40.4) s(1.8, 2.2, 9.2, -4, 0.8, 3.8);
+        else { const a = lerp(0.2, 1.1, ease(seg(t, 40.4, 45))); s(P.x + Math.sin(a) * 4.2, 1.6, P.z - Math.cos(a) * 4.2 * -1, -3.2, 1.3, 3); }
+      },
+      end: G => G.beginPlay('fight')
+    },
+    outro: {
+      len: 10.5,
+      ev: [
+        [0.6, G => { G.phone(true, HALE, 'Josiah. Answer me. What is at Kitayama?'); G.A.buzz(); G.P.phoneOut = true; }],
+        [4.0, G => { G.phone(false); G.say(JR, 'A grave. And two brothers with shovels.', 2.8); }],
+        [7.2, G => G.say(SF, 'Hurry, then. The hour of the ox will not wait for the Tōhoku Line.', 3, true)]
+      ],
+      start(G) { G.W.lights('restore'); },
+      update(G, t) {
+        const {P} = G; P.cine = t < 4 ? 'idle' : 'ready'; P.speed = 0; P.look = 0;
+        const a = 0.6 + t * 0.06; G.shot(P.x + Math.sin(a) * 3.4, 1.7, P.z + Math.cos(a) * 3.4, P.x, 1.4, P.z);
+        if (t > 4) P.phoneOut = false;
+      },
+      end: G => G.endChapter({big: 'Last Stop', k: '終点', p: 'The thing on the last train is gone. Before it died it gave up the place and the hour: Kitayama, at the hour of the ox.', next: 'ch3', unlock: 'ch3'})
+    }
+  },
+  stages: {
+    fight: {kind: 'fight', objective: 'Defeat the woman from the last train',
+      setup(G) { const {W, P} = G; W.riding = 0; W.doorK = 1; W.lights('flicker'); Object.assign(P, {x: -2.6, z: 5.2, yaw: Math.PI * 0.9, phoneOut: false});
+        G.activate(G.B.hitokui, {x: -3.4, z: 0.6, yaw: 0, reveal: 1, think: 1.2}); if (G.B.hitokui.demon.phone) G.B.hitokui.demon.phone.visible = false; },
+      win: G => G.runCut('outro')}
+  }
+};
+
+/* ================================================================== */
+/* CHAPTER 3 · Ambush                                                   */
+/* ================================================================== */
+const KAZAI = {id: 'kazai', look: 'kazai', name: 'カザイ', sub: 'Kazai, Leader of the Demon Spirits', hp: 1250, poise: [240, 300], p2: 0.5, speed: 2.2, scale: 1.08,
+  ring: 0xff6a14, blood: 0xff6a14, lockY: 2.3,
+  moves: {swipe: {dmg: 24, combo: [2, 3], w: 0.8, reach: 4.3}, lunge: {dmg: 30, speed: 14}, barrage: {n: [3, 5], shot: 'orb', color: 0xff6a14, dmg: 15, speed: 12, fan: 3, spread: 0.25, gap: 0.45},
+    wail: {dmg: 26, r: 14}, channel: {dur: 4.5}},
+  lines: {interrupt: ['Kazai', 'You dare lay hands on the rite?', 2.2, true], flash: ['Kazai', 'Eyes shut, brother!', 2, true],
+    p2: [[0.8, 'Kazai', 'Enough. Brother, together!', 2.4, true], [3.6, SF, 'The circle is warm. We can feel it in our teeth.', 2.6, true]]}};
+const TWINS = {cfg: {name: 'タダイ ・ カザイ', sub: 'Tadai and Kazai, the twin curses'}};
+const TZ = 6, JZ = -4;  // the outro: Tadai to the south, Josiah between him and the grave
+const RITUAL_LOSE = {big: 'Sukuna Rises', k: '復活', p: 'The ritual circle burned white. Under the stone, something with two faces began to laugh.'};
+
+const ch3 = {
+  id: 'ch3', label: 'Chapter 3', title: 'Ambush', world: s => buildGrave(s, 'night'), music: 44,
+  card: {k: '待ち伏せ', n: 'Ambush', d: 'Kitayama temple cemetery, Aoba-ku · 16 November 2018, 01:58, the hour of the ox'},
+  bosses: [KAZAI, TADAI(900, 1.25)], healLine: HEAL, flashImmuneLine: IMMUNE, mocks: [...MOCKS, 'Two brothers, one clerk. The arithmetic was never in your favour.'], firstStage: 'fight',
+  cuts: {
+    intro: {
+      len: 31.4,
+      ev: [
+        [0.05, G => { G.title(true); G.W.ritualK = 0.3; }],
+        [3.4, G => G.title(false)],
+        [10.4, G => { G.say('Kazai', 'The Englishman. Hitokui said you had a taste of gold about you.', 3.2, true); G.A.growl(0.9); }],
+        [13.8, G => G.say(JR, 'She never finished the meal. Step away from the grave.', 2.8)],
+        [16.8, G => G.say('Kazai', 'Sixteen centuries he has slept under this stone. Tonight the Demon King wakes.', 3.2, true)],
+        [20.2, G => { G.say('Kazai', 'Brother.', 1.4, true); }],
+        [20.8, G => { G.A.burst(); G.FX.burst(0, 0.6, 8.6, 40, 0xa040ff, 4); }],
+        [22.0, G => G.say('Tadai', 'Footsteps, Richards. I have been counting them since Jōzenji-dōri.', 3, true)],
+        [25.2, G => { G.say(SF, 'Both twins at once? How generous of them.', 2.4, true); G.A.laugh(1.1); }],
+        [27.6, G => { G.say(JR, 'Two for one, then.', 2); G.A.chains(); }],
+        [28.6, G => { G.nameCard(TWINS, true); G.A.bossSting(); }],
+        [31.0, G => G.nameCard(null, false)]
+      ],
+      update(G, t) {
+        const {P, W} = G, K = G.B.kazai, T = G.B.tadai;
+        W.ritualK = 0.3 + Math.sin(t) * 0.05;
+        if (t < 10.4) walkTo(P, 0, 15.5, 0, 3, seg(t, 2.4, 10.2), 1.2);
+        else { Object.assign(P, {x: 0, z: 3, cine: t < 20.6 ? 'idle' : t < 27.6 ? 'ready' : 'ready', speed: 0}); P.yaw = t > 20.8 && t < 25 ? 0 : Math.PI; }
+        chainsIn(P, t, 27.4, 28.8);
+        const turn = ease(seg(t, 9.6, 11));
+        Object.assign(K, {state: 'cine', x: 0, z: -5.4, y: 0.9 - turn * 0.5, scale: 1.08, yaw: lerp(Math.PI, Math.PI * 2, turn), anim: t < 10 ? 'channel' : t > 20 && t < 21 ? 'wail' : 'idle', glow: 1, lean: 0});
+        if (t < 20.8) T.state = 'hidden';
+        else { const k = ease(seg(t, 20.8, 22.4)); Object.assign(T, {state: 'cine', x: 0, z: 8.6, y: lerp(-3, 0.4, k), scale: lerp(0.4, 1, k), yaw: Math.PI, anim: t < 22.4 ? 'rise' : 'idle', glow: 0.8, lean: 0}); }
+        const s = G.shot;
+        if (t < 10.4) s(P.x + 1.2, 1.9, P.z + 3.6, 0, 1.6, -4);
+        else if (t < 13.8) s(1.6, 3.4, -1.6, 0, 3.6, -5.4);
+        else if (t < 16.8) s(-1.4, 1.6, 5.6, 0, 1.6, 3);
+        else if (t < 20.2) { const k = seg(t, 16.8, 20.2); s(lerp(4, 2.6, k), 2.2, lerp(-1, -2.2, k), 0, 3.2, -9); }
+        else if (t < 25.2) s(1.6, 1.8, 1.4, 0, 2.6, 8.6);
+        else { const a = lerp(-0.4, 1.0, ease(seg(t, 25.2, 31.4))); s(Math.sin(a) * 7, 2.6, 3 + Math.cos(a) * 1.5, 0, 1.5, 3); }
+      },
+      end: G => G.beginPlay('fight')
+    },
+    // both twins down; Tadai gets up one last time. The QTE decides Chapter 4.
+    outro: {
+      len: 999, qteAt: 9.4,
+      ev: [
+        [0.4, G => G.say(JR, 'It\'s done.', 1.6)],
+        [2.4, G => { G.A.growl(0.6); G.FX.burst(0, 0.6, TZ, 30, 0xa040ff, 2); }],
+        [3.4, G => G.say('Tadai', 'Not… done. If I go into the dark, Richards…', 2.8, true)],
+        [6.4, G => { G.say('Tadai', '…you come with me.', 2.4, true); G.A.beamCharge(3.2); }],
+        [9.4, G => G.startQTE({dur: 1.5, done: () => {}})]
+      ],
+      start(G) {
+        const T = G.B.tadai; T.demon.setOpacity(1); G.W.lights('restore');
+        Object.assign(T, {state: 'hidden', x: 0, z: TZ, y: -2, scale: 0.9});
+        Object.assign(G.P, {x: 0, z: JZ, yaw: 0, cineY: 0});
+      },
+      update(G, t) {
+        const {P, W, FX, A} = G, T = G.B.tadai;
+        const res = G.qteResult, tt = G.qteAtT === null ? -1 : t - G.qteAtT;
+        W.ritualK = Math.max(0, W.ritualK - 0.01);
+        // Tadai drags himself up, south of Josiah; the grave is behind Josiah, in the line of fire
+        if (t > 2.4 && tt < 1.0) {
+          const k = ease(seg(t, 2.4, 4.6));
+          Object.assign(T, {state: 'cine', x: 0, z: TZ, y: lerp(-2, -0.3, k), scale: 0.9, yaw: Math.PI, anim: t < 6.4 ? 'stagger' : 'beam', glow: t > 6.4 ? 1.8 : 0.4, lean: 0});
+        }
+        if (tt < 0) {  // aim through Josiah's chest and on into the grave
+          T.demon.eyeWorld(T.from);
+          const kk = (T.from.z - GRAVE.z) / Math.max(0.1, T.from.z - JZ);
+          T.aim.set(T.from.x + (P.x - T.from.x) * kk, T.from.y + (1.3 - T.from.y) * kk, GRAVE.z + 0.4);
+          if (t > 6.4) FX.beam(1, 'aim', T.from, T.aim, 1, 0xa040ff, seg(t, 6.4, 9.4));
+          Object.assign(P, {cine: t < 6.4 ? 'idle' : 'ready', speed: 0, yaw: 0});
+        }
+        // after the QTE the beam fires either way. It finds Josiah, or it finds the grave behind him
+        if (tt >= 0) {
+          if (!G._fired) { G._fired = true; A.beamFire(); G.shake(0.8); }
+          const k = 1 - seg(tt, 0.9, 1.4);
+          if (k > 0) FX.beam(1, 'fire', T.from, T.aim, 1.1, 0xa040ff, k); else FX.beam(1, null);
+          if (Math.random() < 0.7 && k > 0) { const u = Math.random(); FX.spark(lerp(T.from.x, T.aim.x, u), lerp(T.from.y, T.aim.y, u), lerp(T.from.z, T.aim.z, u), 0xa040ff, 1.5); }
+          if (res === 'dodge') {
+            if (tt < 0.62) { P.cine = 'roll'; P.rollK = tt / 0.62; P.x = lerp(0, 2.8, ease(tt / 0.62)); P.yaw = Math.PI / 2; }
+            else { P.cine = 'ready'; P.x = 2.8; P.yaw = lerp(Math.PI / 2, Math.PI + 0.3, ease(seg(tt, 1.4, 2.4))); }
+            W.open = ease(seg(tt, 0.3, 1.2)); W.pillar = ease(seg(tt, 0.6, 2));
+            if (tt > 0.3 && !G._crack) { G._crack = true; A.crack(); G.shake(1); FX.burst(GRAVE.x, 1.5, GRAVE.z, 60, 0xff2030, 6); }
+            if (tt > 1.6 && !G._l1) { G._l1 = true; G.say(SF, 'Ha! He missed you, Richards…', 2.4, true); A.laugh(1); }
+            if (tt > 4.2 && !G._l2) { G._l2 = true; G.say(SR, '…and found us instead.', 2.6, true); A.laugh(0.72); }
+            if (tt > 7.0 && !G._l3) { G._l3 = true; G.say(JR, 'Oh, no you don\'t.', 2.2); A.chains(); }
+            chainsIn(P, tt, 7.0, 8.2);
+          } else {
+            if (tt < 0.9) { const e = 1 - (1 - tt / 0.9) ** 2; P.cine = 'down'; P.z = lerp(JZ, JZ - 3.6, e); P.cineY = Math.sin(Math.PI * tt / 0.9) * 0.9; P.yaw = 0; }
+            else { P.cine = 'down'; P.cineY = 0; P.z = JZ - 3.6; }
+            if (tt < 0.1) { G.flash(1); A.hurt(); }
+            W.open = ease(seg(tt, 0.8, 2)); W.pillar = ease(seg(tt, 1, 2.6));
+            if (tt > 0.8 && !G._crack) { G._crack = true; A.crack(); G.shake(0.8); }
+            if (tt > 2.6 && !G._l1) { G._l1 = true; G.say(SF, 'Sleep, civil servant.', 2.2, true); A.growl(1); }
+            if (tt > 5.0 && !G._l2) { G._l2 = true; G.say(SR, 'We will come and wake you.', 2.6, true); A.laugh(0.72); }
+            if (tt > 6.6) G.flash(seg(tt, 6.6, 8.6));
+          }
+          // Tadai goes into the dark, as he said he would
+          const dk = seg(tt, 1.0, 2.4); T.demon.setOpacity(1 - dk); T.y = -0.3 - dk * 1.5; if (dk >= 1) T.state = 'hidden';
+          if (tt > 9.0) G.finishCut();
+        }
+        const s = G.shot;
+        if (tt < 0) {
+          if (t < 2.4) s(5, 2.2, 0.5, 0, 1.2, JZ);
+          else if (t < 6.4) s(-1.6, 1.5, TZ - 3, 0, 2.3, TZ);
+          else { const k = seg(t, 6.4, 9.4); s(lerp(1.3, 0.9, k), 1.9, lerp(JZ - 2.8, JZ - 2.3, k), 0, 1.9, TZ); }
+        } else if (res === 'dodge') { const k = ease(seg(tt, 0.5, 4)); s(lerp(6.2, 5.2, k), lerp(1.8, 3.4, k), lerp(-2, 1.6, k), lerp(1.4, 0, k), lerp(1.2, 2.4, k), lerp(JZ, GRAVE.z, k)); }
+        else s(-2.6, 1.3, JZ - 6.2, 0, 0.7, JZ - 3.6 + seg(tt, 2, 8) * 0.6);
+      },
+      end(G) {
+        G.FX.beam(0, null);
+        G.FX.beam(1, null);
+        if (G.qteResult === 'dodge') G.endChapter({big: 'The Seal Breaks', k: '封印崩壊', p: 'You rolled clear of Tadai\'s last beam. It struck the grave behind you instead. Ryōmen Sukuna is awake, and you are still standing.', next: 'ch4b', unlock: 'ch4b', replay: false});
+        else G.endChapter({big: 'Struck Down', k: '被弾', p: 'Tadai\'s beam took you square in the chest. The last thing you saw was the grave at Kitayama splitting open.', next: 'ch4a', unlock: 'ch4a', replay: false});
+      }
+    }
+  },
+  onRetry: G => { G.W.ritualK = 0; },
+  stages: {
+    fight: {kind: 'fight', objective: 'Defeat Tadai and Kazai before the ritual completes',
+      ritual: {dur: 330, chanK: 2.6, lose: RITUAL_LOSE},
+      setup(G) { const {W, P} = G; W.lights('normal'); W.open = 0; W.pillar = 0; Object.assign(P, {x: 0, z: 3, yaw: Math.PI});
+        G.activate(G.B.kazai, {x: 0, z: -5.4, yaw: 0, think: 1.6}); G.activate(G.B.tadai, {x: 0.4, z: 8.6, yaw: Math.PI, think: 2.4}); },
+      win(G) { G._fired = G._crack = G._l1 = G._l2 = G._l3 = false; G.runCut('outro'); }}
+  }
+};
+
+/* ================================================================== */
+/* CHAPTER 4A · Flight (Sendai Hospital)                                */
+/* ================================================================== */
+const SUKUNA_CHASE = {id: 'sukuna', look: 'sukuna', name: '両面宿儺', sub: 'Ryōmen Sukuna, not yet whole', invuln: true, chase: true, hp: 1, poise: [150, 150], speed: 3.1, scale: 0.66, hover: 0,
+  thinkK: 1.3, lockY: 2.6, ring: 0xff2a10,
+  moves: {swipe: {dmg: 18, combo: [2, 3], w: 0.7, reach: 3.4}, lunge: {dmg: 24, speed: 13}, barrage: {n: [2, 3], shot: 'arrow', color: 0xff3a2a, dmg: 12, speed: 14, fan: 2, spread: 0.12, y: 2.4}},
+  lines: {flash: [SF, 'Again with the camera. We are not a tourist attraction.', 2.6, true]}};
+const BED = HOSPITAL.bed;
+
+const ch4a = {
+  id: 'ch4a', label: 'Chapter 4A', title: 'Flight', world: buildHospital, music: 41, branch: 'hit',
+  card: {k: '逃走', n: 'Flight', d: 'Sendai Hospital, Ward 3 East · 20 November 2018, 03:14'},
+  player: {hp: 100, start: 64, coffee: 2},
+  bosses: [SUKUNA_CHASE], healLine: [SR, 'Hospital coffee, even. You poor thing.', 2.4, true], flashImmuneLine: [SF, 'Blink at us all you like.', 2, true],
+  mocks: ['Caught you. Back to bed, civil servant.', 'Five days asleep and you still run like a clerk.', 'We did warn you. We are very good at waiting.'], firstStage: 'escape',
+  cuts: {
+    intro: {
+      len: 30.4,
+      ev: [
+        [0.05, G => { G.title(true); G.W.lights('normal'); }],
+        [3.4, G => G.title(false)],
+        [4.0, G => { G.phone(true, HALE, 'Five days, Josiah. You\'ve been out five days. The Embassy is sending someone up from Tokyo.'); G.A.buzz(); }],
+        [7.8, G => { G.phone(true, HALE, 'And the news says the grave at Kitayama is empty. Please tell me that means nothing.'); G.A.buzz(); }],
+        [11.4, G => { G.phone(false); G.say(JR, '…Empty.', 1.6); }],
+        [13.2, G => { G.W.flicker = 1.6; G.W.tv([['両面宿儺 両面宿儺', '700 54px "Shippori Mincho B1", serif'], ['両面宿儺 両面宿儺', '700 54px "Shippori Mincho B1", serif'], ['おはよう', '700 54px "Shippori Mincho B1", serif']], '#3a0006'); G.A.buzzHum(); G.W.ecgRate = 2.1; }],
+        [14.2, G => { G.say(SF, 'Good morning, civil servant. We let you sleep. It seemed only polite.', 3.4, true); G.A.growl(1); }],
+        [17.8, G => { G.say(SR, 'You took Tadai\'s light so bravely. It opened our grave rather nicely.', 3.4, true); G.A.growl(0.72); }],
+        [21.4, G => { G.W.lights('red'); G.A.alarm(); }],
+        [22.0, G => { G.say(SF, 'Now. Shall we see how fast a wounded clerk can run?', 3, true); G.A.laugh(1); }],
+        [24.4, G => { G.A.burst(); G.FX.burst(-3.6, 1.6, 12.6, 40, 0xff2a10, 4); }],
+        [27.6, G => G.say(JR, 'Not today.', 1.6)]
+      ],
+      start(G) { G.P.cineY = 0.45; },
+      update(G, t) {
+        const {P, W} = G, B = G.B.sukuna;
+        if (!G._beat) G._beat = beatSound();
+        if (t < 21) G._beat(G, t, W.ecgRate);
+        if (t < 24.6) { Object.assign(P, {x: BED.x, z: BED.z - 0.1, yaw: Math.PI, cine: 'lie', speed: 0, cineY: 0.45, look: t > 11 && t < 21 ? -1 : 0}); }
+        else if (t < 25.8) { const k = seg(t, 24.6, 25.8); P.cine = 'rise'; P.riseK = k; P.x = lerp(BED.x, 1.0, k); P.cineY = lerp(0.45, 0, k); P.yaw = lerp(Math.PI, -Math.PI / 2, k); }
+        else { P.cine = 'ready'; P.cineY = 0; P.x = 1.0; P.yaw = -Math.PI / 2 - 0.3; }
+        if (t < 24.4) B.state = 'hidden';
+        else { const k = ease(seg(t, 24.4, 26.4)); Object.assign(B, {state: 'cine', x: -3.4, z: 12.6, y: 0, scale: lerp(0.2, 0.66, k), yaw: Math.PI / 2, anim: t < 26.4 ? 'rise' : 'idle', glow: 1, lean: 0.25}); }
+        const s = G.shot;
+        if (t < 11.4) { const k = seg(t, 0, 11.4); s(lerp(0.4, 0.6, k), lerp(2.6, 2.3, k), lerp(8.6, 9.2, k), BED.x, 0.8, BED.z); }
+        else if (t < 14.2) s(BED.x - 0.4, 1.4, BED.z - 1.6, -4.4, 2.0, 12.4);
+        else if (t < 21.4) s(-3.4, 2.2, 10.4, -4.4, 2.0, 12.4);
+        else if (t < 24.4) s(0.2, 1.6, 9.6, BED.x, 0.9, BED.z);
+        else s(2.8, 1.8, 9.2, -2.6, 1.5, 12.8);
+      },
+      end(G) { G.P.cineY = 0; G.beginPlay('escape'); }
+    },
+    outro: {
+      len: 13,
+      ev: [
+        [0.2, G => { G.A.doors(); G.A.impact(); }],
+        [1.6, G => G.say(SF, 'Run, then. Sendai is ours either way.', 2.8, true)],
+        [4.8, G => { G.say(SR, 'We will be waiting, Richards. We are very, very good at waiting.', 3.4, true); G.A.laugh(0.72); }],
+        [8.6, G => G.say(JR, 'Then I\'ll be back. With a bigger chain.', 2.8)]
+      ],
+      start(G) { const B = G.B.sukuna; Object.assign(B, {state: 'cine', x: 0, z: -48, y: 0, yaw: Math.PI, anim: 'idle'}); },
+      update(G, t) {
+        const {P} = G, B = G.B.sukuna;
+        const k = seg(t, 0, 3.2); P.cine = k < 1 ? 'walk' : 'idle'; P.speed = k < 1 ? 3 : 0; P.x = 0; P.z = lerp(-61.5, -64.4, k); P.yaw = Math.PI;
+        G.flash(seg(t, 0.4, 1.2) * 0.4 + seg(t, 9.6, 12.6));
+        B.z = lerp(-48, -52, seg(t, 0, 4)); B.yaw = Math.PI;
+        const s = G.shot;
+        if (t < 4.6) s(1.6, 1.9, -57.5, 0, 1.4, -64);
+        else s(0.4, 1.5, -58, 0, 1.8, -48);
+      },
+      end: G => G.endChapter({big: 'Escaped', k: '脱出', p: 'Josiah got out of Sendai Hospital alive. Ryōmen Sukuna walks free in the city. Ending A: The Demon King Walks. Dodge Tadai\'s beam in Chapter 3 to face Sukuna in the Final Showdown.', next: null, unlock: [], replay: false})
+    }
+  },
+  stages: {
+    escape: {kind: 'escape', objective: 'Escape Sendai Hospital: reach the emergency exit', barLabel: 'Reach the emergency exit (非常口)', tip: true,
+      setup(G) { const {W, P} = G; W.lights('red'); W.ecgFlat = true; Object.assign(P, {x: 0.6, z: 9.2, yaw: Math.PI});
+        G.activate(G.B.sukuna, {x: -3.0, z: 13.0, yaw: Math.PI / 2, think: 2.2}); G._milestone = 0; },
+      progress: G => clamp((9.2 - G.P.z) / (9.2 - HOSPITAL.exitZ), 0, 1),
+      reached: G => G.P.z < HOSPITAL.exitZ,
+      update(G, dt) {
+        const k = clamp((9.2 - G.P.z) / (9.2 - HOSPITAL.exitZ), 0, 1), lines = [[0.25, SF, 'Mind the trolleys, Richards.'], [0.5, SR, 'Half way. We could do this all night.'], [0.78, SF, 'The green sign. Yes, run to the little green man.']];
+        if (G._milestone < lines.length && k > lines[G._milestone][0]) { const l = lines[G._milestone++]; G.say(l[1], l[2], 2.6, true); G.W.flicker = 0.8; }
+      },
+      win: G => G.runCut('outro')}
+  }
+};
+
+/* ================================================================== */
+/* CHAPTER 4B · The Final Showdown                                      */
+/* ================================================================== */
+const SUKUNA = {id: 'sukuna', look: 'sukuna', name: '両面宿儺', sub: 'Ryōmen Sukuna, the Two-Faced Demon King', hp: 1800, poise: [320, 380], p2: 0.55, speed: 2.5, scale: 1.1, hover: 0.3,
+  ring: 0xff2a10, lockY: 2.9,
+  moves: {swipe: {dmg: 24, combo: [3, 4], w: 0.62, reach: 4.6}, lunge: {dmg: 32, speed: 17}, barrage: {n: [3, 4], shot: 'arrow', color: 0xff3a2a, dmg: 14, speed: 16, fan: 4, spread: 0.35, gap: 0.5, y: 3},
+    wail: {dmg: 28, r: 15}},
+  lines: {flash: [SR, 'Two faces, Richards. You can only dazzle one of them.', 2.6, true],
+    p2: [[0.8, SF, 'Enough play. Hida remembers how I fought.', 2.6, true], [3.8, SR, 'Four arms, civil servant. Count them as they land.', 2.6, true]]}};
+
+const ch4b = {
+  id: 'ch4b', label: 'Chapter 4B', title: 'The Final Showdown', world: s => buildGrave(s, 'domain'), music: 41, branch: 'dodge',
+  card: {k: '決戦', n: 'The Final Showdown', d: 'Kitayama · 16 November 2018, 02:31'},
+  bosses: [SUKUNA], healLine: HEAL, flashImmuneLine: [SF, 'We have seen your little lightning already.', 2.2, true],
+  mocks: ['Sixteen centuries, and they send us paperwork.', 'Takefurukuma brought an army. You brought a lanyard.', 'Lie down, Richards. We are so tired of lying down alone.', 'Your chains rattle so politely.'], firstStage: 'fight',
+  cuts: {
+    intro: {
+      len: 30.2,
+      ev: [
+        [0.05, G => { G.title(true); G.W.open = 1; G.W.pillar = 1; }],
+        [3.4, G => G.title(false)],
+        [3.6, G => { G.A.crack(); G.shake(1); G.FX.burst(GRAVE.x, 1, GRAVE.z, 60, 0xff2030, 6); }],
+        [7.0, G => { G.say(SF, 'Ahh. Air. It has been a long time since Takefurukuma.', 3.2, true); G.A.growl(1); }],
+        [10.4, G => { G.say(SR, 'And look, brother. The clerk who dodged.', 2.8, true); G.A.growl(0.72); }],
+        [13.6, G => G.say(SF, 'Tadai aimed for your heart and broke our seal instead. We ought to thank you.', 3.4, true)],
+        [17.2, G => G.say(JR, 'Don\'t. I\'m putting you back.', 2.2)],
+        [19.6, G => G.say(SR, 'With what? A lanyard and a can of coffee?', 2.6, true)],
+        [22.4, G => { G.say(JR, 'With these.', 1.8); G.A.chains(); }],
+        [24.2, G => { G.say(SF, 'Golden chains. How very imperial.', 2.2, true); G.A.laugh(1); }],
+        [26.6, G => { G.nameCard(G.B.sukuna, true); G.A.bossSting(); }],
+        [29.6, G => G.nameCard(null, false)]
+      ],
+      update(G, t) {
+        const {P, W} = G, B = G.B.sukuna;
+        W.pillar = 1 - seg(t, 20, 26) * 0.7;
+        Object.assign(P, {x: 0, z: 3.2, yaw: Math.PI, cine: t < 22.4 ? 'idle' : 'ready', speed: 0, look: 0});
+        chainsIn(P, t, 22.2, 23.6);
+        const r = ease(seg(t, 3.6, 7)), w = ease(seg(t, 13.6, 17));
+        Object.assign(B, {state: 'cine', x: 0, z: lerp(GRAVE.z, -5.5, w), y: lerp(-4.5, 0.3, r), scale: lerp(0.5, 1.1, r), yaw: t > 10.4 && t < 13.6 ? Math.PI : 0, anim: t < 7 ? 'rise' : t > 24 && t < 26 ? 'wail' : 'idle', glow: 1, lean: 0});
+        const s = G.shot;
+        if (t < 7) { const k = seg(t, 0, 7); s(lerp(6, 4, k), lerp(2, 3.4, k), lerp(4, 0.5, k), 0, lerp(2, 4.6, k), GRAVE.z); }
+        else if (t < 10.4) s(1.4, 4.2, B.z + 3.4, 0, 4.4, B.z);
+        else if (t < 13.6) s(-1.2, 4.3, B.z - 3.2, 0, 4.4, B.z);
+        else if (t < 17.2) { const k = seg(t, 13.6, 17.2); s(lerp(3, 2.2, k), 2, lerp(6, 5.6, k), 0, 2.6, -6); }
+        else if (t < 22.4) s(-1.4, 1.6, 5.4, 0, 1.6, 3.2);
+        else { const a = lerp(0.5, 1.6, ease(seg(t, 22.4, 30.2))); s(Math.sin(a) * 5, 2.2, 3.2 + Math.cos(a) * 5, 0, 2.2, -1.4); }
+      },
+      end: G => G.beginPlay('fight')
+    },
+    outro: {
+      len: 25,
+      ev: [
+        [0.5, G => G.say(SF, 'Sixteen centuries… undone by a civil servant on leave.', 3.2, true)],
+        [4.0, G => G.say(SR, 'Do not look so pleased, Richards. Tajiri Juko still walks. And Sendai still waits.', 3.6, true)],
+        [8.0, G => { G.A.crack(); G.shake(0.8); G.FX.burst(0, 2, -5, 60, 0xffc34a, 5); }],
+        [9.0, G => { G.say(JR, 'Back you go.', 1.8); G.A.chains(); }],
+        [13.0, G => { G.W.lights('restore'); G.A.victoryTone(); }],
+        [14.4, G => { G.phone(true, HALE, 'Josiah? It\'s morning in London. Please tell me you\'re on holiday.'); G.A.buzz(); G.P.phoneOut = true; }],
+        [18.6, G => { G.phone(false); G.P.phoneOut = false; G.say(JR, 'I am now. Mostly.', 2.2); }],
+        [21.4, G => G.say(JR, 'Juko\'s still out there. Leave means leave, they said.', 3)]
+      ],
+      start(G) { const B = G.B.sukuna; B.demon.setOpacity(1); Object.assign(B, {state: 'cine', x: 0, z: -5, y: 0, scale: 1.1, yaw: 0, anim: 'stagger', glow: 0.4}); },
+      update(G, t) {
+        const {P, W} = G, B = G.B.sukuna;
+        P.cine = t < 9 ? 'ready' : 'idle'; P.speed = 0; P.x = 0; P.z = 1.6; P.yaw = Math.PI;
+        chainsIn(P, t, 8.6, 9.6); if (t > 12.6) P.chainsK = 1 - seg(t, 12.6, 13.6);
+        const k = seg(t, 8, 12); B.y = lerp(0, -4.5, ease(k)); B.demon.setOpacity(1 - seg(t, 10, 12)); B.anim = t < 8 ? 'stagger' : 'dying';
+        if (k >= 1) B.state = 'hidden';
+        W.open = 1 - ease(seg(t, 9, 13)); W.pillar = 1 - seg(t, 8, 12);
+        const s = G.shot;
+        if (t < 4) s(1.8, 3.4, -1.6, 0, 3.8, -5);
+        else if (t < 8) s(-2.6, 2.2, 4.4, 0, 2.6, -5);
+        else if (t < 13) s(4.6, 2.6, 4.6, 0, 1.8, -6);
+        else { const a = 0.6 + (t - 13) * 0.05; s(Math.sin(a) * 4, 1.8, 1.6 + Math.cos(a) * 4, 0, 1.4, 1.6); }
+      },
+      end: G => G.endChapter({big: 'Demon King Sealed', k: '封印', p: 'Ryōmen Sukuna is bound beneath Kitayama once more. Ending B: The Final Showdown. The hunt for Tajiri Juko goes on.', next: null, unlock: [], replay: false})
+    }
+  },
+  stages: {
+    fight: {kind: 'fight', objective: 'Seal Ryōmen Sukuna back in his grave',
+      setup(G) { const {W, P} = G; W.lights('normal'); W.open = 1; W.pillar = 0.3; Object.assign(P, {x: 0, z: 3.2, yaw: Math.PI}); G.activate(G.B.sukuna, {x: 0, z: -5.5, yaw: 0, think: 1.4}); },
+      win: G => G.runCut('outro')}
+  }
+};
+
+export const CHAPTERS = {prologue, ch1, ch2, ch3, ch4a, ch4b};

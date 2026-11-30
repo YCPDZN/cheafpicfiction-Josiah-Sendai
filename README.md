@@ -1,19 +1,28 @@
 # Sendai: Killing Games
 
-A browser action game. November 2018: civil servant Josiah Richards, on leave from the British Cabinet Office, lands at Sendai Airport hunting Tajiri Juko, the man behind the Camden Attack of 31 October 2018. Within minutes the hunt turns to demon spirits, and the two-faced Demon King Ryōmen Sukuna is watching, and mocking him.
+A browser action game in a prologue and four chapters, with a branching ending. November 2018: civil servant Josiah Richards, on leave from the British Cabinet Office, lands at Sendai Airport hunting Tajiri Juko, the man behind the Camden Attack of 31 October 2018. Within minutes the hunt turns to demon spirits, and the two-faced Demon King Ryōmen Sukuna is watching, and mocking him.
 
 Built with [three.js](https://threejs.org) r170 (loaded from jsDelivr). No build step.
 
-## What's in Chapter One
+## Chapters
 
-- **Main menu**: black with a red undertone, Josiah standing arms-crossed inside circling golden chains, and taunts from Sukuna's two faces. It also has a Codex, Settings and Continue.
-- **Intro cutscene** (skippable). It's the Sendai Airport arrivals hall at 23:52 on 14 November 2018: a plane taxis in the rain, a text arrives from the office, and the board glitches to 両面宿儺. Then a cursed suitcase comes round the baggage carousel and the spirit ambushes Josiah.
-- **Boss fight against 待人の怨霊 (Machibito no Onryō, the Spirit Who Waits)**, in a Dark Souls style:
-  - The basics are stamina, a dodge roll with invincibility frames, lock-on, and the boss's poise and stagger.
-  - Josiah's chain moves are a three-hit combo ending in a whirlwind, a dash strike after a roll, a leaping heavy slam, and a perfect dodge.
-  - 2018 kit: hot vending-machine canned coffee to heal, and a phone camera flash that stuns the spirit.
-  - In phase two the hall's lights turn red and the spirit gains a scream shockwave.
-- **Controls**: keyboard and mouse, touch (joystick and buttons) or a gamepad.
+| # | Chapter | Where | What happens |
+| --- | --- | --- | --- |
+| Prologue | **Arrival** | Sendai Airport arrivals hall, 14 Nov 2018 | Josiah lands. A cursed suitcase comes round the carousel, and 待人の怨霊 (Machibito no Onryō, the Spirit Who Waits) ambushes him. |
+| 1 | **Operation: Sendai** | Jōzenji-dōri, Aoba-ku, 15 Nov | Josiah explores the city at night and follows three clues (a scorched shutter, an eye daubed on a gyūtan shop, a crossing stuck on red). They lead him to **Tadai**, a lone curse spirit, waiting for him. Tadai fires a beam from his single eye. |
+| 2 | **The Sendai Station** | The last Tōhoku Line train into Sendai Station | Josiah sits on the train and overhears a woman on the phone. She is a cannibal, a demon spirit in disguise. At Sendai Station her jaw opens and she throws him onto the platform. |
+| 3 | **Ambush** | Kitayama temple cemetery, the hour of the ox | Tadai and his twin **Kazai**, leader of the demon spirits, try to revive Ryōmen Sukuna from his grave. Josiah fights both at once while a ritual meter fills. When Kazai channels at the circle the rite speeds up, and hitting him breaks it. After both fall, Tadai fires one last beam, which is a **QTE**. |
+| 4A | **Flight** | Sendai Hospital, 20 Nov | *Unlocked if Tadai's beam hits you.* Josiah wakes five days later, wounded. Sukuna is free, and Josiah has to escape the hospital with the Demon King crawling after him. |
+| 4B | **The Final Showdown** | Kitayama, the grave split open | *Unlocked if you dodge the beam.* The beam breaks the seal instead. You fight a two-phase battle against four-armed, two-faced Ryōmen Sukuna. |
+
+Combat across all chapters is Dark Souls style:
+
+- The basics are stamina, a dodge roll with invincibility frames, lock-on (press again to switch target when there are two bosses), and boss poise and stagger.
+- Josiah's golden-chain moves are a three-hit combo ending in a whirlwind, a dash strike after a roll, a leaping heavy slam, and a perfect dodge.
+- 2018 kit: hot vending-machine canned coffee to heal, and a phone camera flash that stuns.
+- Every boss has a second phase.
+
+The menu has **New Game**, **Continue** (your latest chapter), **Chapters** (replay anything you've unlocked; 4A and 4B are shown as the two branches), **Codex** (entries for new characters appear as you meet them) and **Settings**. Controls are keyboard and mouse, touch (joystick and buttons) or a gamepad.
 
 ## Run it
 
@@ -28,8 +37,12 @@ python3 -m http.server 8000
 
 | Path | What it is |
 | --- | --- |
-| `index.html` | Main menu, menu scene, Sukuna taunts, Codex, Settings |
-| `game.js` | Cutscene, airport hall, spirit, combat, HUD, synthesised audio |
+| `index.html` | Main menu, menu scene, Sukuna taunts, chapter select, Codex, Settings |
+| `game.js` | Engine: cutscene runner, explore / fight / escape stages, combat, boss AI (melee, lunges, projectiles, beams, ritual channelling), QTE, HUD, camera |
+| `chapters.js` | The story: every chapter's bosses, dialogue, cutscenes and stages, and the Chapter 3 branch |
+| `worlds.js` | The places: airport, Jōzenji-dōri, train and Sendai Station, Kitayama cemetery (and its "domain" variant), Sendai Hospital |
+| `demons.js` | One parametric demon builder: the airport spirit, Tadai, Kazai, the woman on the train (with her transformation), Sukuna |
+| `kit.js` | Shared pieces: maths helpers, Josiah's props, chains, trails, particles and projectiles, synthesised audio |
 | `poses.js` | Josiah's animation library: pure pose functions for the rig |
 | `assets/josiah.js` | Rigged model, base64-embedded for the page |
 | `models/Josiah_Richards.glb` | Original model (rigid parts) |
@@ -54,3 +67,11 @@ python3 -c "import base64;b=base64.b64encode(open('models/Josiah_Richards_rigged
 ```
 
 Ryōmen Sukuna here is the figure from the *Nihon Shoki* (720) and Hida legend, not any modern adaptation.
+
+## Adding a chapter
+
+Each entry in `CHAPTERS` (in `chapters.js`) gives a `world` builder, a list of `bosses`, a set of `cuts` and a set of `stages`. Each boss has its tuning, moves and lines.
+
+- A cut is a list of timed events plus an `update(G, t)` that poses the actors and places the camera with `G.shot(...)`.
+- A stage is `explore` (walk to markers), `fight` (defeat every active boss, optionally against a `ritual` timer) or `escape` (reach a point with an invulnerable pursuer).
+- A chapter ends with `G.endChapter({next, unlock})`.

@@ -80,6 +80,20 @@ input[type=range]{width:min(240px,45vw);accent-color:var(--red);height:44px}
 .tog[aria-checked=true]{background:var(--red)}.tog[aria-checked=true]::after{left:26px;background:#fff}
 .tog:focus-visible{outline:2px solid var(--gold);outline-offset:3px}
 .small{width:min(460px,100%)}.small .msg{padding:20px 22px;color:#dccfcb}
+/* chapter select */
+.chaps{list-style:none;margin:0;padding:12px 22px 18px;overflow:auto;display:grid;gap:8px}
+.chaps button{all:unset;box-sizing:border-box;display:grid;grid-template-columns:110px minmax(0,1fr) auto;align-items:center;gap:14px;width:100%;min-height:58px;padding:10px 14px;border:1px solid #2c080b;background:rgba(20,4,6,.55);cursor:pointer}
+.chaps button:hover,.chaps button:focus-visible{border-color:var(--gold);outline:none;background:rgba(192,20,31,.18)}
+.chaps .lbl{font:700 15px "Big Shoulders Display",Impact,sans-serif;letter-spacing:.08em;color:var(--gold)}
+.chaps .ttl{font:900 22px/1.05 "Big Shoulders Display",Impact,sans-serif;letter-spacing:.03em;color:var(--ink)}
+.chaps .ttl small{display:block;margin-top:3px;font:400 13px "Zen Kaku Gothic New",sans-serif;letter-spacing:0;color:var(--mute)}
+.chaps .st{font-size:12px;color:var(--mute);text-align:right}
+.chaps .st.ok{color:#7fe07f}
+.chaps button[aria-disabled=true]{cursor:default;opacity:.55}
+.chaps button[aria-disabled=true]:hover{border-color:#2c080b;background:rgba(20,4,6,.55)}
+.chaps .branch{padding-left:26px;position:relative}
+.chaps .branch::before{content:"";position:absolute;left:10px;top:-8px;bottom:50%;width:10px;border-left:1px solid #5a1218;border-bottom:1px solid #5a1218}
+@media (max-width:600px){.chaps button{grid-template-columns:minmax(0,1fr) auto}.chaps .lbl{grid-column:1/-1}}
 /* prologue */
 #prologue{position:fixed;inset:0;z-index:8;background:#000;display:grid;place-items:center;padding:24px;text-align:center;opacity:0;visibility:hidden;transition:opacity .8s,visibility .8s}
 #prologue.open{opacity:1;visibility:visible}
@@ -141,7 +155,7 @@ input[type=range]{width:min(240px,45vw);accent-color:var(--red);height:44px}
   </aside>
   <div class="foot">
     <span class="keys"><kbd>↑</kbd> <kbd>↓</kbd> select &nbsp; <kbd>Enter</kbd> confirm &nbsp; <kbd>Esc</kbd> back</span>
-    <span>Chapter One build v0.2</span>
+    <span>Prologue + four chapters · build v0.3</span>
   </div>
 </div>
 
@@ -149,6 +163,14 @@ input[type=range]{width:min(240px,45vw);accent-color:var(--red);height:44px}
   <div class="card">
     <header><h2 id="codex-t">Codex</h2><span>記録</span></header>
     <div class="codex"><ol id="codex-list"></ol><article class="entry" id="codex-entry" aria-live="polite"></article></div>
+    <footer><button class="btn" data-close>Back</button></footer>
+  </div>
+</section>
+
+<section class="panel" id="p-chapters" role="dialog" aria-modal="true" aria-labelledby="chap-t">
+  <div class="card" style="width:min(700px,100%)">
+    <header><h2 id="chap-t">Chapters</h2><span>章</span></header>
+    <ol class="chaps" id="chap-list"></ol>
     <footer><button class="btn" data-close>Back</button></footer>
   </div>
 </section>
@@ -181,7 +203,7 @@ input[type=range]{width:min(240px,45vw);accent-color:var(--red);height:44px}
     <p>November 2018. Civil servant Josiah Richards is on leave from the British Cabinet Office.</p>
     <p>He has come to Japan for one man: Tajiri Juko, responsible for the Camden Attack of 31 October 2018.</p>
     <p>But from the moment he arrives in Sendai, the hunt is no longer about a man. It is about demon spirits.</p>
-    <p id="pro-end">Chapter One: Arrivals</p>
+    <p id="pro-end">Prologue: Arrival</p>
     <button class="btn primary" id="pro-go">Begin</button> <button class="btn" id="pro-back">Back</button>
   </div>
 </div>
@@ -230,11 +252,20 @@ const link='<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2.5" y="8" widt
 const items=[
   {id:'new',label:'New Game'},
   {id:'cont',label:'Continue',off:true,hint:'No save data'},
+  {id:'chapters',label:'Chapters'},
   {id:'codex',label:'Codex'},
   {id:'settings',label:'Settings'},
   {id:'quit',label:'Quit'}];
 const progress=()=>{ try{ return JSON.parse(localStorage.getItem('skg-progress')||'{}'); }catch(e){ return {}; } };
-function syncContinue(){ const p=progress(), it=items[1]; it.off=!p.reached; it.hint=p.reached?(p.cleared?'Spirit banished':'Arrivals hall'):'No save data'; }
+const CH_META=[
+  {id:'prologue',label:'Prologue',title:'Arrival',where:'Sendai Airport · 14 November 2018'},
+  {id:'ch1',label:'Chapter 1',title:'Operation: Sendai',where:'Jōzenji-dōri, Aoba-ku · 15 November'},
+  {id:'ch2',label:'Chapter 2',title:'The Sendai Station',where:'The last train in · 15 November'},
+  {id:'ch3',label:'Chapter 3',title:'Ambush',where:'Kitayama cemetery · 16 November'},
+  {id:'ch4a',label:'Chapter 4A',title:'Flight',where:'Sendai Hospital · 20 November',branch:'Hit by Tadai\'s beam'},
+  {id:'ch4b',label:'Chapter 4B',title:'The Final Showdown',where:'Kitayama · 16 November',branch:'Dodged Tadai\'s beam'}];
+const chMeta=id=>CH_META.find(c=>c.id===id)||CH_META[0];
+function syncContinue(){ const p=progress(), it=items[1]; it.off=!p.reached; const m=chMeta(p.last||'prologue'); it.hint=p.reached?m.label+': '+m.title:'No save data'; }
 syncContinue();
 const menu=document.getElementById('menu');
 const drawMenu=()=>{ menu.innerHTML=items.map((it,i)=>`<li><button id="m-${it.id}" data-i="${i}" ${it.off?'aria-disabled="true"':''}>${link}<span>${it.label}</span>${it.hint?`<span class="hint">${it.hint}</span>`:''}</button></li>`).join(''); };
@@ -260,8 +291,9 @@ function activate(){
   const it=items[sel]; S.lash=1;
   if(it.off){ say('No save data yet. Start a New Game.'); return; }
   if(it.id==='new') startPrologue();
-  if(it.id==='cont') launch(true);
-  if(it.id==='codex') open('p-codex');
+  if(it.id==='cont') launch(progress().last||'prologue');
+  if(it.id==='chapters'){ drawChapters(); open('p-chapters'); }
+  if(it.id==='codex'){ drawCodexList(); showC(0); open('p-codex'); }
   if(it.id==='settings') open('p-settings');
   if(it.id==='quit') open('p-quit');
 }
@@ -280,20 +312,37 @@ const codex=[
   {t:'Tajiri Juko',tag:'Target',p:['The one man Josiah came to Japan to find.','Responsible for the Camden Attack on 31 October 2018.'],f:[['Wanted for','The Camden Attack'],['Last trail','Sendai']]},
   {t:'The Camden Attack',tag:'Event · London',p:['An attack in Camden on 31 October 2018, carried out by Tajiri Juko.','It is the reason Josiah Richards left London for Japan.'],f:[['Date','31 October 2018'],['Place','Camden, London'],['Responsible','Tajiri Juko']]},
   {t:'Sendai, 2018',tag:'Location',p:['The city in Miyagi Prefecture where Josiah begins his search.','As soon as he arrived, the focus shifted from the man he was hunting to demon spirits.'],f:[['Prefecture','Miyagi'],['Year','2018']]},
-  {t:'Demon Spirits',tag:'Threat',p:['The presence that took over Josiah\'s mission the moment he set foot in Sendai.','Further entries unlock as the story is written.'],f:[]},
+  {t:'Demon Spirits',tag:'Threat',p:['The presence that took over Josiah\'s mission the moment he set foot in Sendai.','They answer to Kazai, and Kazai answers to the grave at Kitayama.'],f:[]},
+  {t:'Tadai',tag:'Curse spirit · タダイ',need:'ch1',p:['A lone curse who waits under dead streetlights and counts the footsteps of the people he means to kill.','One great violet eye, which can fire a beam through a man and the wall behind him. Hit the eye while it charges and he falters.'],f:[['First met','Jōzenji-dōri, Chapter 1'],['Twin','Kazai'],['Weakness','Bright light; interrupting the charge']]},
+  {t:'Hitokui-onna',tag:'Demon spirit · 人喰い女',need:'ch2',p:['She rides the last train in from the suburbs in a beige coat, with a phone to her ear, and talks about dinner.','When she stops pretending, her jaw opens far wider than a jaw should and her arms keep growing.'],f:[['First met','Tōhoku Line, Chapter 2'],['Serves','Kazai']]},
+  {t:'Kazai',tag:'Leader of the demon spirits · カザイ',need:'ch3',p:['Tadai\'s twin, crowned in gold, his eye on the other side of his mask.','He means to open the grave at Kitayama at the hour of the ox. While he feeds the ritual circle, the rite runs faster. Strike him to break his concentration.'],f:[['First met','Kitayama, Chapter 3'],['Twin','Tadai'],['Goal','The revival of Ryōmen Sukuna']]},
+  {t:'Kitayama',tag:'Location · 北山',need:'ch3',p:['A quarter of old temples and cemeteries in the hills north of central Sendai.','Somewhere among its graves is a stone that bears four characters and should never be opened.'],f:[['Ward','Aoba-ku, Sendai']]},
   {t:'Ryōmen Sukuna',tag:'Demon King · 両面宿儺',p:['The oldest record of him is a short entry in the Nihon Shoki, the chronicle finished in 720. It tells of a man of Hida Province with one body and two faces turned away from each other, four arms bearing swords, bow and arrows, who defied the imperial command and plundered the people until the general Takefurukuma was sent to kill him.','In Hida and Mino the temples remember him differently: as the founder of Senkō-ji, a form of Kannon, a slayer of dragons. He notes that the chronicle was written by the side that won.','Now he has woken in Sendai, and he finds Josiah Richards very funny. One face speaks; the other answers.'],f:[['First record','Nihon Shoki (720), reign of Emperor Nintoku'],['Homeland','Hida Province, now northern Gifu'],['Form','One body, two faces, four arms'],['Killed by','Takefurukuma, sent by the court']]},
-  {t:'Golden Chains',tag:'Weapon',p:['Josiah\'s means of attack: chains of gold that answer to him.','Combat details unlock in Chapter One.'],f:[]}
+  {t:'Golden Chains',tag:'Weapon',p:['Josiah\'s means of attack: chains of gold that answer to him.','Three lashes become a whirlwind. A roll becomes a dash strike. A leap becomes a slam that shakes the floor.'],f:[['Combo','Light ×3, then a whirlwind'],['Heavy','A leaping slam'],['Perfect dodge','Roll through an attack at the last moment']]}
 ];
 const cl=document.getElementById('codex-list'), ce=document.getElementById('codex-entry');
 cl.innerHTML=codex.map((c,i)=>`<li><button data-c="${i}">${c.t}</button></li>`).join('');
 const cbs=[...cl.querySelectorAll('button')];
+const known=c=>!c.need||(progress().unlocked||[]).includes(c.need);
 function showC(i){ const c=codex[i]; cbs.forEach((b,k)=>b.classList.toggle('on',k===i));
+  if(!known(c)){ ce.innerHTML=`<p class="tag">Unknown</p><h3>? ? ?</h3><p>This entry is written as you reach it.</p>`; return; }
   ce.innerHTML=`<p class="tag">${c.tag}</p><h3>${c.t}</h3>${c.p.map(x=>`<p>${x}</p>`).join('')}${c.f.length?`<dl>${c.f.map(([a,b])=>`<dt>${a}</dt><dd>${b}</dd>`).join('')}</dl>`:''}`; }
+function drawCodexList(){ cbs.forEach((b,i)=>{ b.textContent=known(codex[i])?codex[i].t:'? ? ?'; }); }
 cbs.forEach((b,i)=>b.addEventListener('click',()=>{showC(i);clink(1.15)}));
 cl.addEventListener('keydown',e=>{ const i=cbs.indexOf(document.activeElement); if(i<0) return;
   if(['ArrowDown','ArrowRight'].includes(e.key)){e.preventDefault();cbs[(i+1)%cbs.length].focus();cbs[(i+1)%cbs.length].click();}
   if(['ArrowUp','ArrowLeft'].includes(e.key)){e.preventDefault();cbs[(i-1+cbs.length)%cbs.length].focus();cbs[(i-1+cbs.length)%cbs.length].click();} });
 showC(0);
+
+/* ---------- chapter select ---------- */
+const chapList=document.getElementById('chap-list');
+function drawChapters(){
+  const p=progress(), un=new Set(p.unlocked||['prologue']), cl=new Set(p.cleared||[]); un.add('prologue');
+  chapList.innerHTML=CH_META.map(c=>{ const ok=un.has(c.id), done=cl.has(c.id);
+    const st=!ok?(c.branch?'Locked · '+c.branch:'Locked'):done?'Cleared':(c.branch||'Unlocked');
+    return `<li class="${c.branch?'branch':''}"><button data-ch="${c.id}" ${ok?'':'aria-disabled="true"'}><span class="lbl">${c.label}</span><span class="ttl">${ok?c.title:'? ? ?'}<small>${ok?c.where:'Not yet reached'}</small></span><span class="st${done?' ok':''}">${st}</span></button></li>`; }).join('');
+  chapList.querySelectorAll('button').forEach(b=>b.addEventListener('click',()=>{ if(b.getAttribute('aria-disabled')){ say('Not reached yet.'); clink(0.7); return; } close(); launch(b.dataset.ch); }));
+}
 
 /* ---------- settings ---------- */
 const vol=document.getElementById('vol'); vol.value=S.vol;
@@ -309,13 +358,15 @@ document.getElementById('quit-yes').addEventListener('click',()=>{ close(); cons
   p.classList.add('open'); document.getElementById('pro-back').focus(); });
 let gameMod=null, inGame=false;
 const loadGame=()=>gameMod||(gameMod=import('./game.js').catch(e=>{ gameMod=null; throw e; }));
-async function launch(skipIntro){
+async function launch(chapter){
   if(inGame) return; inGame=true; S.paused=true; S.menuMute(true);
-  if(skipIntro) say('Returning to the arrivals hall…');
+  if(chapter&&chapter!=='prologue'){ const m=chMeta(chapter); say(m.label+': '+m.title+'…'); }
   try{
     const m=await loadGame();
     document.getElementById('prologue').classList.remove('open');
-    await m.start({skipIntro, settings:S, audio:S.getAudio(), onExit:()=>{ inGame=false; S.paused=false; S.menuMute(false); refreshMenu(); btns[sel].focus(); }});
+    await m.start({chapter:chapter||'prologue', settings:S, audio:S.getAudio(), onExit:next=>{ inGame=false; refreshMenu();
+      if(next){ launch(next); return; }
+      S.paused=false; S.menuMute(false); btns[sel].focus(); }});
   }catch(e){ console.error(e); document.getElementById('g')?.remove(); inGame=false; S.paused=false; S.menuMute(false); document.getElementById('prologue').classList.remove('open'); say('The game could not load. Check your connection and try again.'); }
 }
 let proT=[];
@@ -325,7 +376,7 @@ function startPrologue(){ const p=document.getElementById('prologue');
   const ps=[...p.querySelectorAll('p:not(.where)')]; ps.forEach(x=>{x.style.display='';x.classList.remove('in')});
   p.classList.add('open'); clink(0.6); proT.forEach(clearTimeout); proT=ps.map((x,i)=>setTimeout(()=>x.classList.add('in'),700+i*(S.mot?300:1500)));
   document.getElementById('pro-back').focus(); }
-document.getElementById('pro-go').addEventListener('click',()=>{ if(!document.getElementById('pro-go').disabled) launch(false); });
+document.getElementById('pro-go').addEventListener('click',()=>{ if(!document.getElementById('pro-go').disabled) launch('prologue'); });
 function endPrologue(){ if(window.taunt) window.taunt.ctx('back'); proT.forEach(clearTimeout); document.getElementById('prologue').classList.remove('open'); btns[sel].focus(); }
 document.getElementById('pro-back').addEventListener('click',endPrologue);
 /* ---------- Ryōmen Sukuna: two faces, taking turns to mock Richards ---------- */
@@ -344,11 +395,12 @@ const pairs=[
   ['Hida knew me as a founder of temples.','Camden will know you as the man who never came home.'],
   ['Press it, then. New Game.','We have waited since the reign of Nintoku. A few more minutes costs us nothing.']];
 const ctxLines={
-  cont:['rear','Continue? You have not even begun.'],
+  cont:['rear','Back for more? We kept your place.'],
+  chapters:['front','Skipping ahead? We already know how it ends.'],
   quit:['front','Go home. Write it up as a holiday.'],
   codex:['rear','Read all you like. The chronicle was written by my enemies.'],
   settings:['front','Turn the volume down if you wish. I am not in the speakers.'],
-  back:['rear','Back so soon? The chapter is not written yet. Nor is your ending.'],
+  back:['rear','Back so soon? There are two endings, Richards. Neither is kind.'],
   idle:['front','Still standing there with your arms folded? We have time. You do not.']};
 const box=document.getElementById('taunt'), line=document.getElementById('t-line'), who=document.getElementById('t-face');
 let order=[], pending=[], nextAt=performance.now()+3500, shown=false, typer=0, lastInput=performance.now(), lastCtx={};
@@ -376,7 +428,7 @@ setInterval(()=>{
 },200);
 function ctx(k){ const now=performance.now(); if(lastCtx[k]>now-20000) return; lastCtx[k]=now; pending=[ctxLines[k]]; nextAt=now+(k==='back'||k==='codex'||k==='settings'?900:0); }
 ['pointermove','keydown','pointerdown'].forEach(ev=>addEventListener(ev,()=>{lastInput=performance.now()},{passive:true}));
-window.taunt={ctx,onSelect:id=>{ if(id==='cont'||id==='quit') ctx(id); },onClose:id=>{ if(id==='p-codex') ctx('codex'); if(id==='p-settings') ctx('settings'); }};
+window.taunt={ctx,onSelect:id=>{ if(id==='cont'||id==='quit'||id==='chapters') ctx(id); },onClose:id=>{ if(id==='p-codex') ctx('codex'); if(id==='p-settings') ctx('settings'); }};
 }
 window.hideLoader=()=>document.getElementById('loader').classList.add('done');
 setTimeout(window.hideLoader,9000);
