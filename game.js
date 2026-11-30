@@ -252,7 +252,7 @@ export async function start(opts = {}) {
   const shots = [], rings = [];
   let mode = 'load', time = 0, hitstop = 0, slowmo = 1, shake = 0, running = true, paused = false;
   let cut = null, cutT = 0, evI = 0, stage = null, stageId = null, retryStage = null, ritual = 0, explore = null;
-  let camYaw = Math.PI, camPitch = 0.22, camDist = 5.2, armLen = 5.2, camYawOff = 0, flashA = 0, hurtA = 0;
+  let camYaw = Math.PI, camPitch = 0.22, camDist = 5.2, armLen = 5.2, camYawOff = 0, tallK = 0, flashA = 0, hurtA = 0;
   const camPos = new THREE.Vector3(), camLook = new THREE.Vector3(), v3 = new THREE.Vector3(), v3b = new THREE.Vector3();
   const said = {};
 
@@ -965,21 +965,24 @@ export async function start(opts = {}) {
     if (mode !== 'cut') {
       const tgt = new THREE.Vector3(P.x, P.state === 'down' || P.state === 'dead' ? 0.9 : 1.55, P.z);
       const L = P.lockT && visible(P.lockT) ? P.lockT : null;
-      if (L) { const want = Math.atan2(L.x - P.x, L.z - P.z); camYaw = dampA(camYaw, want, 6, dt); camPitch = damp(camPitch, 0.26, 4, dt); }
+      // tall bosses (Sukuna is over four metres) pull the camera back and lower, looking up at them
+      const tall = L ? clamp(((L.cfg.lockY || 2) * L.scale + L.y - 2.2) / 1.4, 0, 1) : 0;
+      if (L) { const want = Math.atan2(L.x - P.x, L.z - P.z); camYaw = dampA(camYaw, want, 6, dt); camPitch = damp(camPitch, lerp(0.26, 0.06, tall), 4, dt); }
       else if (P.speed > 1 && !mouseLocked && !camTouch && !isTouch) camYaw = dampA(camYaw, P.yaw, 0.8, dt);
+      tallK = damp(tallK, tall, 3, dt);
       // near walls the camera first swings round Josiah towards open space, then shortens its arm only as a last resort
       const cp = Math.cos(camPitch), fit = W.camClamp || (v => { const b = W.bounds; v.x = clamp(v.x, b.x1 - 0.6, b.x2 + 0.6); v.z = clamp(v.z, b.z1 - 0.6, b.z2 + 0.6); });
       const place = (yaw, d) => camPos.set(tgt.x - Math.sin(yaw) * cp * d, clamp(tgt.y + Math.sin(camPitch) * d + 0.3, 0.3, 6.5), tgt.z - Math.cos(yaw) * cp * d);
       const fits = (yaw, d) => { place(yaw, d); v3b.copy(camPos); fit(v3b); return v3b.distanceToSquared(camPos) < 1e-4; };
       let best = 0, bestD = 0;
       for (const off of [0, 0.35, -0.35, 0.7, -0.7, 1.05, -1.05, 1.4, -1.4]) {
-        let d = camDist; while (d > 1.6 && !fits(camYaw + off, d)) d -= 0.3;
+        let d = camDist + tallK * 2.4; while (d > 1.6 && !fits(camYaw + off, d)) d -= 0.3;
         if (d > bestD + 0.5) { bestD = d; best = off; }
         if (d >= 3.6) break;
       }
       camYawOff = dampA(camYawOff, best, 4, dt); armLen = damp(armLen, bestD, bestD < armLen ? 12 : 3, dt);
       place(camYaw + camYawOff, armLen); fit(camPos);
-      if (L) camLook.copy(tgt).lerp(v3.set(L.x, 1.7 + L.y, L.z), 0.35); else camLook.copy(tgt);
+      if (L) camLook.copy(tgt).lerp(v3.set(L.x, lerp(1.7, (L.cfg.lockY || 2) * L.scale * 0.95, tallK) + L.y, L.z), lerp(0.35, 0.5, tallK)); else camLook.copy(tgt);
     }
     cam.position.copy(camPos);
     if (shake > 0) { const s = shake * shake * 0.18; cam.position.x += rnd(-s, s); cam.position.y += rnd(-s, s); cam.position.z += rnd(-s, s); shake = Math.max(0, shake - dt * 2.2); }
