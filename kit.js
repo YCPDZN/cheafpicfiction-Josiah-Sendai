@@ -1,4 +1,4 @@
-// Sendai: Killing Games — shared kit: maths helpers, Josiah's model, chains, particles, synthesised audio.
+// Sendai — shared kit: maths helpers, Josiah's model, chains, particles, synthesised audio.
 import * as THREE from 'three';
 import * as SkeletonUtils from 'three/addons/utils/SkeletonUtils.js';
 import {BN} from './poses.js';

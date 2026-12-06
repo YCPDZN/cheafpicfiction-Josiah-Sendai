@@ -1,4 +1,4 @@
-// Sendai: Killing Games — the places. Every world returns the same interface:
+// Sendai — the places. Every world returns the same interface:
 //   bounds {x1,x2,z1,z2}, circles [[x,z,r]], boxes [[x1,z1,x2,z2]], optional extra(x,z,rad) and camClamp(v),
 //   update(t,dt), lights(mode) with modes normal | flicker | dark | red | restore, and a flashLight for the phone camera.
 import * as THREE from 'three';
