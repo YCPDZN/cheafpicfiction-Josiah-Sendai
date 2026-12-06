@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Sendai: Killing Games</title>
+<title>Sendai</title>
 <link href="assets/fonts.css" rel="stylesheet">
 <style>
 /* VOICE: a dark action-game title screen; quiet menace, few words.
@@ -136,7 +136,6 @@ input[type=range]{width:min(240px,45vw);accent-color:var(--red);height:44px}
     <div class="brand">
       <p class="kanji">仙台</p>
       <h1>SENDAI</h1>
-      <p class="sub">Killing Games</p>
       <p class="when">Sendai, Miyagi Prefecture · November 2018</p>
     </div>
     <nav aria-label="Main menu"><ul id="menu"></ul></nav>
@@ -153,7 +152,7 @@ input[type=range]{width:min(240px,45vw);accent-color:var(--red);height:44px}
   </aside>
   <div class="foot">
     <span class="keys"><kbd>↑</kbd> <kbd>↓</kbd> select &nbsp; <kbd>Enter</kbd> confirm &nbsp; <kbd>Esc</kbd> back</span>
-    <span>Prologue + four chapters · build v0.3</span>
+    <span>Prologue + five chapters · build v0.4</span>
   </div>
 </div>
 
@@ -270,9 +269,10 @@ const CH_META=[
   {id:'prologue',label:'Prologue',title:'Arrival',where:'Sendai Airport · 14 November 2018'},
   {id:'ch1',label:'Chapter 1',title:'Operation: Sendai',where:'Jōzenji-dōri, Aoba-ku · 15 November'},
   {id:'ch2',label:'Chapter 2',title:'The Sendai Station',where:'The last train in · 15 November'},
-  {id:'ch3',label:'Chapter 3',title:'Ambush',where:'Kitayama cemetery · 16 November'},
+  {id:'ch3',label:'Chapter 3',title:'Ambush',where:'Kitayama cemetery · 15 November'},
   {id:'ch4a',label:'Chapter 4A',title:'Flight',where:'Sendai Hospital · 20 November',branch:'Hit by Tadai\'s beam'},
-  {id:'ch4b',label:'Chapter 4B',title:'The Final Showdown',where:'Kitayama · 16 November',branch:'Dodged Tadai\'s beam'}];
+  {id:'ch4b',label:'Chapter 4B',title:'The Final Showdown',where:'Kitayama · 15 November',branch:'Dodged Tadai\'s beam'},
+  {id:'ch5',label:'Chapter 5',title:'The Prime Secretary',where:'Kitayama · 16 November',req:'Defeat Ryōmen Sukuna'}];
 const chMeta=id=>CH_META.find(c=>c.id===id)||CH_META[0];
 function syncContinue(){ const p=progress(), it=items[1]; it.off=!p.reached; const m=chMeta(p.last||'prologue'); it.hint=p.reached?m.label+': '+m.title:'No save data'; }
 syncContinue();
@@ -317,16 +317,17 @@ addEventListener('keydown',e=>{
 
 /* ---------- codex ---------- */
 const codex=[
-  {t:'Josiah Richards',tag:'Protagonist',p:['A civil servant of the British Cabinet Office, currently on a period of leave.','He travelled to Japan to find one man. He fights with golden chains.'],f:[['Role','Civil servant, Cabinet Office (on leave)'],['Weapon','Golden chains'],['Location','Sendai, Japan']]},
+  {t:'Josiah Richards',tag:'Protagonist',p:['A civil servant of the British Cabinet Office, currently on a period of leave.','He travelled to Japan to find one man. He fights with golden chains.'],f:[['Role','Civil servant, Cabinet Office (on leave)'],['Hometown','Norwich, England'],['Weapon','Golden chains'],['Location','Sendai, Japan']]},
   {t:'Tajiri Juko',tag:'Target',p:['The one man Josiah came to Japan to find.','Responsible for the Camden Attack on 31 October 2018.'],f:[['Wanted for','The Camden Attack'],['Last trail','Sendai']]},
   {t:'The Camden Attack',tag:'Event · London',p:['An attack in Camden on 31 October 2018, carried out by Tajiri Juko.','It is the reason Josiah Richards left London for Japan.'],f:[['Date','31 October 2018'],['Place','Camden, London'],['Responsible','Tajiri Juko']]},
+  {t:'The Prime Secretary',tag:'Unknown · Whitehall',p:['A title Josiah has never seen in any Cabinet Office directory, organisation chart or minute, and he has read a great many of them.','The only one to speak of the Prime Secretary is Ryōmen Sukuna, who claims that Tajiri Juko is not the one Josiah should be hunting, and that the Prime Secretary is the one pulling the strings.','Whether a demon king who has slept for sixteen centuries should be believed about the British civil service is another question. He seems very sure.','In another timeline, the Prime Secretary reset reality back to the Big Bang. Where he came from is unknown.'],f:[['Identity','Unknown'],['Origins','Unknown'],['Named by','Ryōmen Sukuna'],['Children','Lord Zark and Archamus'],['Alleged link','Tajiri Juko and the Camden Attack'],['Status','Unconfirmed']]},
   {t:'Sendai, 2018',tag:'Location',p:['The city in Miyagi Prefecture where Josiah begins his search.','As soon as he arrived, the focus shifted from the man he was hunting to demon spirits.'],f:[['Prefecture','Miyagi'],['Year','2018']]},
   {t:'Demon Spirits',tag:'Threat',p:['The presence that took over Josiah\'s mission the moment he set foot in Sendai.','They answer to Kazai, and Kazai answers to the grave at Kitayama.'],f:[]},
   {t:'Tadai',tag:'Curse spirit · タダイ',need:'ch1',p:['A lone curse who waits under dead streetlights and counts the footsteps of the people he means to kill.','One great violet eye, which can fire a beam through a man and the wall behind him. Hit the eye while it charges and he falters.'],f:[['First met','Jōzenji-dōri, Chapter 1'],['Twin','Kazai'],['Weakness','Bright light; interrupting the charge']]},
   {t:'Hitokui-onna',tag:'Demon spirit · 人喰い女',need:'ch2',p:['She rides the last train in from the suburbs in a beige coat, with a phone to her ear, and talks about dinner.','When she stops pretending, her jaw opens far wider than a jaw should and her arms keep growing.'],f:[['First met','Tōhoku Line, Chapter 2'],['Serves','Kazai']]},
-  {t:'Kazai',tag:'Leader of the demon spirits · カザイ',need:'ch3',p:['Tadai\'s twin, crowned in gold, his eye on the other side of his mask.','He means to open the grave at Kitayama at the hour of the ox. While he feeds the ritual circle, the rite runs faster. Strike him to break his concentration.'],f:[['First met','Kitayama, Chapter 3'],['Twin','Tadai'],['Goal','The revival of Ryōmen Sukuna']]},
+  {t:'Kazai',tag:'Leader of the demon spirits · カザイ',need:'ch3',p:['Tadai\'s twin, crowned in gold, his eye on the other side of his mask.','He means to open the grave at Kitayama at the hour of the dog. While he feeds the ritual circle, the rite runs faster. Strike him to break his concentration.'],f:[['First met','Kitayama, Chapter 3'],['Twin','Tadai'],['Goal','The revival of Ryōmen Sukuna']]},
   {t:'Kitayama',tag:'Location · 北山',need:'ch3',p:['A quarter of old temples and cemeteries in the hills north of central Sendai.','Somewhere among its graves is a stone that bears four characters and should never be opened.'],f:[['Ward','Aoba-ku, Sendai']]},
-  {t:'Ryōmen Sukuna',tag:'Demon King · 両面宿儺',p:['The oldest record of him is a short entry in the Nihon Shoki, the chronicle finished in 720. It tells of a man of Hida Province with one body and two faces turned away from each other, four arms bearing swords, bow and arrows, who defied the imperial command and plundered the people until the general Takefurukuma was sent to kill him.','In Hida and Mino the temples remember him differently: as the founder of Senkō-ji, a form of Kannon, a slayer of dragons. He notes that the chronicle was written by the side that won.','Now he has woken in Sendai, and he finds Josiah Richards very funny. One face speaks; the other answers.'],f:[['First record','Nihon Shoki (720), reign of Emperor Nintoku'],['Homeland','Hida Province, now northern Gifu'],['Form','One body, two faces, four arms'],['Killed by','Takefurukuma, sent by the court']]},
+  {t:'Ryōmen Sukuna',tag:'Demon King · 両面宿儺',p:['The oldest record of him is a short entry in the Nihon Shoki, the chronicle finished in 720. It tells of a man of Hida Province with one body and two faces turned away from each other, four arms bearing swords, bow and arrows, who defied the imperial command and plundered the people until the general Takefurukuma was sent to kill him.','In Hida and Mino the temples remember him differently: as the founder of Senkō-ji, a form of Kannon, a slayer of dragons. He notes that the chronicle was written by the side that won.','Ryōmen Sukuna was a disciple of Lord Zark, the son of the Prime Secretary.','Now he has woken in Sendai, and he finds Josiah Richards very funny. One face speaks; the other answers.'],f:[['First record','Nihon Shoki (720), reign of Emperor Nintoku'],['Homeland','Hida Province, now northern Gifu'],['Form','One body, two faces, four arms'],['Killed by','Takefurukuma, sent by the court']]},
   {t:'Golden Chains',tag:'Weapon',p:['Josiah\'s means of attack: chains of gold that answer to him.','Three lashes become a whirlwind. A roll becomes a dash strike. A leap becomes a slam that shakes the floor.'],f:[['Combo','Light ×3, then a whirlwind'],['Heavy','A leaping slam'],['Perfect dodge','Roll through an attack at the last moment']]}
 ];
 const cl=document.getElementById('codex-list'), ce=document.getElementById('codex-entry');
@@ -348,7 +349,7 @@ const chapList=document.getElementById('chap-list');
 function drawChapters(){
   const p=progress(), un=new Set(p.unlocked||['prologue']), cl=new Set(p.cleared||[]); un.add('prologue');
   chapList.innerHTML=CH_META.map(c=>{ const ok=un.has(c.id), done=cl.has(c.id);
-    const st=!ok?(c.branch?'Locked · '+c.branch:'Locked'):done?'Cleared':(c.branch||'Unlocked');
+    const st=!ok?(c.branch?'Locked · '+c.branch:c.req?'Locked · '+c.req:'Locked'):done?'Cleared':(c.branch||'Unlocked');
     return `<li class="${c.branch?'branch':''}"><button data-ch="${c.id}" ${ok?'':'aria-disabled="true"'}><span class="lbl">${c.label}</span><span class="ttl">${ok?c.title:'? ? ?'}<small>${ok?c.where:'Not yet reached'}</small></span><span class="st${done?' ok':''}">${st}</span></button></li>`; }).join('');
   chapList.querySelectorAll('button').forEach(b=>b.addEventListener('click',()=>{ if(b.getAttribute('aria-disabled')){ say('Not reached yet.'); clink(0.7); return; } close(); launch(b.dataset.ch); }));
 }
@@ -373,7 +374,7 @@ async function launch(chapter){
   try{
     const m=await loadGame();
     document.getElementById('prologue').classList.remove('open');
-    await m.start({chapter:chapter||'prologue', settings:S, audio:S.getAudio(), onExit:next=>{ inGame=false; refreshMenu();
+    await m.start({chapter:chapter||'prologue', settings:S, audio:S.getAudio(), onExit:next=>{ inGame=false; if(window.SKGVoiceStop) window.SKGVoiceStop(); refreshMenu();
       if(next){ launch(next); return; }
       S.paused=false; S.menuMute(false); btns[sel].focus(); }});
   }catch(e){ console.error(e); document.getElementById('g')?.remove(); inGame=false; S.paused=false; S.menuMute(false); document.getElementById('prologue').classList.remove('open'); say('The game could not load. Make sure skg.bundle.js is in the same folder as index.html.'); }
@@ -396,12 +397,21 @@ const pairs=[
   ['Golden chains. How very imperial of you.','The last man the court sent for me carried a sword. He at least looked the part.'],
   ['You came all this way for Tajiri Juko.','And found something sixteen centuries older. Poor planning, civil servant.'],
   ['Does the Cabinet Office know where you are?','Does anyone?'],
+  ['Tajiri Juko is not the one you want, clerk.','The Prime Secretary is pulling the strings.'],
+  ['The Prime Secretary has more courage than you.','He would not stand there with his arms folded.'],
+  ['In another timeline, the Prime Secretary wound the whole world back to the Big Bang.','And you cannot even wind back to before you crossed your arms.'],
+  ['Where did the Prime Secretary come from, clerk?','Nobody knows. That is rather the point of him.'],
+  ['I learned at the feet of Lord Zark.','And Lord Zark learned at the feet of his father. Think on that, Richards.'],
+  ['The Prime Secretary has two sons. Lord Zark and Archamus.','You have a lanyard and a can of coffee.'],
+  ['Read his Codex page, Englishman. It is very short.','The Prime Secretary does not leave much behind. Only timelines.'],
+  ['You hunt Tajiri Juko. The Prime Secretary hunts nothing.','Everything simply arrives where he wants it.'],
+  ['Whitehall never told you about him, did they?','Of course not. You are on leave.'],
   ['I watch you from the front.','And I from behind. There is no side of you we cannot see.'],
   ['Sendai is a long way from Whitehall.','Far enough that no one will file the report.'],
   ['Takefurukuma needed an emperor\'s army to bring me down.','You brought a lanyard.'],
   ['Look at him, watching so carefully.','Caution is only fear with a pension.'],
   ['The chronicle says I had no nape to my neck.','And you have no spine. We are both missing something.'],
-  ['Hida knew me as a founder of temples.','Camden will know you as the man who never came home.'],
+  ['Hida knew me as a founder of temples.','Norwich will know you as the man who never came home.'],
   ['Press it, then. New Game.','We have waited since the reign of Nintoku. A few more minutes costs us nothing.']];
 const ctxLines={
   cont:['rear','Back for more? We kept your place.'],
@@ -439,6 +449,55 @@ function ctx(k){ const now=performance.now(); if(lastCtx[k]>now-20000) return; l
 ['pointermove','keydown','pointerdown'].forEach(ev=>addEventListener(ev,()=>{lastInput=performance.now()},{passive:true}));
 window.taunt={ctx,onSelect:id=>{ if(id==='cont'||id==='quit'||id==='chapters') ctx(id); },onClose:id=>{ if(id==='p-codex') ctx('codex'); if(id==='p-settings') ctx('settings'); }};
 }
+/* ---------- voice-over: subtitle text -> recording in assets/voice ---------- */
+const VOICE={
+  'Too late for that.':'PRO2',
+  'Last flight in, and not a soul about.':'PRO3',
+  'Right then.':'PRO4',
+  "Doesn't like the camera. Noted.":'PRO5',
+  'Technically, it was a suitcase.':'CH11',
+  'Something was sent to meet my flight. Someone knew I was coming.':'CH12',
+  "Then I'll go and introduce myself.":'CH13',
+  'Scorch marks. Still warm. Whatever did this burns cold, and violet.':'CH14',
+  "An eye. Painted on in something that isn't paint.":'CH15',
+  "It's looking down the road. At the crossing.":'CH16',
+  'Every light on the street is red.':'CH17',
+  "You'll be waiting a while longer.":'CH18',
+  'Running home to his brother. Kitayama, then. Via Sendai Station.':'CH19',
+  'Josiah Richards. You walked the whole street. I counted your footsteps.':'TADAI1',
+  'My brother says you are not to reach Kitayama. So I have waited here for you. Alone.':'TADAI2',
+  'My eye! Your little light—':'TADAI3',
+  'Brother. Brother, he is stronger than you said.':'TADAI4',
+  'Not here. This is not where I end, Englishman.':'TADAI5',
+  'Go on to the station. My brother keeps friends on the last train.':'TADAI6',
+  "Mm. I'm on the last train. No, no. I've already eaten.":'CH21',
+  'A salaryman from Izumi-chūō. Overtime every night. The tired ones are always so tender.':'CH22',
+  '(…Tender?)':'CH23',
+  "Kazai wants the foreigner kept away from Kitayama. Yes. He's on this train.":'CH24',
+  "…He's sitting right behind me.":'CH25',
+  'Evening.':'CH26',
+  'You smell of gold, Englishman. Gold, and canned coffee.':'CH27',
+  'I do so hate to eat in public.':'CH29',
+  'Mind the gap.':'CH210',
+  'The light! Not in my eyes!':'CH211',
+  'I will start with the hands. Civil servants never use them anyway.':'CH212',
+  'A grave. And two brothers with shovels.':'CH214',
+  'The Englishman. Hitokui said you had a taste of gold about you.':'CH31',
+  'She never finished the meal. Step away from the grave.':'CH32',
+  'Sixteen centuries he has slept under this stone. Tonight the Demon King wakes.':'CH33',
+  'Brother.':'CH34',
+  'Footsteps, Richards. I have been counting them since Jōzenji-dōri.':'CH35',
+  'Two for one, then.':'CH36',
+  'You dare lay hands on the rite?':'CH3FIGHT1',
+  'Eyes shut, brother!':'CH3FIGHT2',
+  'Enough. Brother, together!':'CH3FIGHT3',
+  "It's done.":'CH3_POST_FIGHT1',
+  'Not… done. If I go into the dark, Richards…':'CH3_POST_FIGHT2',
+  "Oh, no you don't.":'CH3_POST_FIGHT4'};
+let voiceNow=null;
+window.SKGVoice=text=>{ const f=VOICE[text]; if(!f) return;
+  try{ if(voiceNow) voiceNow.pause(); voiceNow=new Audio('assets/voice/'+f+'.mp3'); voiceNow.volume=Math.min(1,S.vol/100); voiceNow.play().catch(()=>{}); }catch(e){} };
+window.SKGVoiceStop=()=>{ try{ if(voiceNow){ voiceNow.pause(); voiceNow=null; } }catch(e){} };
 window.hideLoader=()=>document.getElementById('loader').classList.add('done');
 setTimeout(window.hideLoader,9000);
 }

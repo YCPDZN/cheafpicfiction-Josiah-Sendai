@@ -1,28 +1,38 @@
-// Sendai: Killing Games — the demon spirits. One parametric builder, many silhouettes:
+// Sendai — the demon spirits. A look with a `model` uses that boss's rigged 3D model (demonModels.js) when it
+// has been loaded; otherwise one parametric builder makes the silhouette:
 // a robe (or a long coat), a mask (one face or two), hair, two or four long clawed arms.
 import * as THREE from 'three';
 import {TAU, lerp, damp, ease, seg, rnd, canvasTex} from './kit.js';
+import {buildModelDemon, buildHybridDemon} from './demonModels.js';
 
 export const LOOKS = {
   // the Prologue spirit at the airport
   onryo: {robe: 0x0d0305, robeEm: [0.24, 0.01, 0.03], mask: 0xe9e0d0, horns: 2, hornCol: 0xcbb37a, eyes: 'two', eyeCol: 0xff1428, light: 0xff1a2a,
-    arms: 2, armCol: 0x1a0608, claw: 0xe9e0d0, hair: 0x050505, h: 3.1, r: 1.05, tatters: true},
+    arms: 2, armCol: 0x1a0608, claw: 0xe9e0d0, hair: 0x050505, h: 3.1, r: 1.05, tatters: true, model: 'machibito'},
   // Tadai: the lone curse. Indigo shroud, one great violet eye that fires a beam.
   tadai: {robe: 0x07061a, robeEm: [0.07, 0.03, 0.22], mask: 0xd9d5e8, horns: 1, hornCol: 0x8a7fb0, eyes: 'cyclopsR', eyeCol: 0xa040ff, light: 0x8a3cff,
-    arms: 2, armCol: 0x0e0a22, claw: 0xd9d5e8, hair: 0x0a0618, h: 3.3, r: 1.0, tatters: true, mark: '他'},
+    arms: 2, armCol: 0x0e0a22, claw: 0xd9d5e8, hair: 0x0a0618, h: 3.3, r: 1.0, tatters: true, mark: '他', model: 'tadai'},
   // Kazai: his twin, leader of the demon spirits. Crimson, crowned, the eye on the other side.
   kazai: {robe: 0x1a0204, robeEm: [0.3, 0.06, 0.01], mask: 0xd8c9a8, horns: 2, hornCol: 0xd9a63a, eyes: 'cyclopsL', eyeCol: 0xff6a14, light: 0xff4a10,
-    arms: 2, armCol: 0x240606, claw: 0xf0d8a0, hair: 0x120202, h: 3.55, r: 1.12, tatters: true, crown: 0xe0b04e, mark: '火'},
+    arms: 2, armCol: 0x240606, claw: 0xf0d8a0, hair: 0x120202, h: 3.55, r: 1.12, tatters: true, crown: 0xe0b04e, mark: '火', model: 'kazai'},
   // the woman on the train: a beige coat, long black hair. Until she stops pretending.
   hitokui: {human: true, robe: 0x8f7a5c, robeEm: [0.0, 0.0, 0.0], robeEm2: [0.28, 0.02, 0.03], mask: 0xf0d2bc, horns: 0, eyes: 'human', eyeCol: 0xff1020, light: 0xff2030,
-    arms: 2, armCol: 0x8f7a5c, claw: 0xf4eee6, hair: 0x0a0606, h: 1.62, hem: 0.42, r: 0.37, topR: 0.17, tatters: false, hairLen: 1.1},
+    arms: 2, armCol: 0x8f7a5c, claw: 0xf4eee6, hair: 0x0a0606, h: 1.62, hem: 0.42, r: 0.37, topR: 0.17, tatters: false, hairLen: 1.1, model: 'demonwoman'},
   // Ryōmen Sukuna: two faces turned away from each other, four arms.
   sukuna: {robe: 0x140405, robeEm: [0.32, 0.03, 0.02], mask: 0xe6cbb8, horns: 0, eyes: 'two', eyeCol: 0xff2030, light: 0xff2a10,
-    arms: 4, armCol: 0x3a1512, claw: 0x161010, hair: 0x2a0505, h: 3.7, r: 1.15, tatters: true, faces: 2, markings: true, hairLen: 1.0}
+    arms: 4, armCol: 0x3a1512, claw: 0x161010, hair: 0x2a0505, h: 3.7, r: 1.15, tatters: true, faces: 2, markings: true, hairLen: 1.0, model: 'sukuna'}
 };
 
-export function buildDemon(scene, lookName) {
+// models: {key: gltf} already loaded for this chapter; cfg: the boss's tuning (for its hover height)
+export function buildDemon(scene, lookName, models = {}, cfg = {}) {
   const L = typeof lookName === 'string' ? LOOKS[lookName] : lookName;
+  const gl = L.model && models[L.model];
+  if (gl && L.human) return buildHybridDemon(scene, buildSpirit(scene, L), buildModelDemon(scene, gl, L.model, L, cfg));
+  if (gl) return buildModelDemon(scene, gl, L.model, L, cfg);
+  return buildSpirit(scene, L);
+}
+
+function buildSpirit(scene, L) {
   const H = L.h, R = L.r, hem = L.hem || 0, human = !!L.human;
   const root = new THREE.Group(); scene.add(root); root.visible = false;
   const mats = [];

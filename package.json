@@ -1,5 +1,5 @@
 {
-  "name": "sendai-killing-games",
+  "name": "sendai",
   "private": true,
   "description": "Builds skg.bundle.js so the game runs offline straight from index.html",
   "scripts": {

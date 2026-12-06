@@ -1,4 +1,4 @@
-// Sendai: Killing Games — the engine. Cutscenes, exploration, Dark Souls-style fights, escapes and the QTE.
+// Sendai — the engine. Cutscenes, exploration, Dark Souls-style fights, escapes and the QTE.
 // What happens in each chapter (who, where, what is said) lives in chapters.js.
 import * as THREE from 'three';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
@@ -9,7 +9,8 @@ import {OutputPass} from 'three/addons/postprocessing/OutputPass.js';
 import {RoomEnvironment} from 'three/addons/environments/RoomEnvironment.js';
 import {BN, HIP0, newPose, stance, relaxed, crossedPose, runPose, walkPose, strafePose, whipPose, spinPose, dashPose, heavyPose, heavyAir, rollPose, healPose, flashPose, hurtPose, downPose, readyPose, sitPose} from './poses.js';
 import {TAU, clamp, lerp, wrap, damp, dampA, ease, seg, rnd, loadScript, makeJosiah, makeGhosts, Trail, ChainFX, buildFX, makeAudio} from './kit.js';
-import {buildDemon} from './demons.js';
+import {buildDemon, LOOKS} from './demons.js';
+import {loadBossModel} from './demonModels.js';
 import {CHAPTERS, ORDER} from './chapters.js';
 
 export {CHAPTERS, ORDER};
@@ -241,9 +242,17 @@ export async function start(opts = {}) {
   const P = {x: 0, z: 0, yaw: Math.PI, state: 'cine', t: 0, hp: PL.start, hpLag: PL.start, st: TUNE.st, stWait: 0, coffee: PL.coffee, flashCd: 0,
     hitSet: new Set(), moveX: 0, moveZ: 0, localMove: [0, 0], air: 0, perfCd: 0, dashQ: false, slam: false, speed: 0, phase: 0, lockT: null, rollDir: [0, 1], hurtDir: [0, 0],
     cine: 'hidden', healDone: false, fired: false, stepT: 0, look: 0, cineY: 0, riseK: 0, rollK: 0, chainsK: 0};
-  // bosses: each has its own model, tuning and state
+  // bosses: each has its own model, tuning and state. Rigged 3D models load per chapter; if one fails,
+  // that boss falls back to the procedural demon.
+  const models = {};
+  for (const cfg of CH.bosses) {
+    const L = typeof cfg.look === 'string' ? LOOKS[cfg.look] : cfg.look;
+    if (L && L.model && !(L.model in models)) {
+      try { models[L.model] = await loadBossModel(L.model); } catch (e) { console.warn('Boss model ' + L.model + ' did not load, using the procedural demon.', e); models[L.model] = null; }
+    }
+  }
   const bosses = CH.bosses.map((cfg, idx) => {
-    const demon = buildDemon(scene, cfg.look);
+    const demon = buildDemon(scene, cfg.look, models, cfg);
     return {idx, cfg, demon, id: cfg.id, x: 0, z: 0, y: 0.4, yaw: 0, hp: cfg.hp, hpLag: cfg.hp, phase: 1, state: 'hidden', t: 0, combo: 0, poise: 0, stunImmune: 0,
       dmgShow: 0, dmgT: 0, flash: 0, hit: false, tx: 0, tz: 0, thrown: 0, scale: 1, glow: 0, lean: 0, think: 0.8, wailCd: 0, beamCd: 2, chanCd: 6, anim: 'idle',
       reveal: cfg.look === 'hitokui' ? 0 : 1, swipeSide: 1, aim: new THREE.Vector3(), from: new THREE.Vector3(), beamLen: 0, active: false};
@@ -262,10 +271,12 @@ export async function start(opts = {}) {
   function say(who, text, dur = 3.2, red = false) {
     sub.querySelector('b').textContent = who; sub.querySelector('b').className = red ? 's' : '';
     sub.querySelector('span').textContent = text; sub.classList.add('on'); subTimer = dur;
+    if (window.SKGVoice) window.SKGVoice(text);  // voice-over, if index.html has a recording for this line
   }
   function unsay() { sub.classList.remove('on'); subTimer = 0; }
   function phone(on, from, text) {
     const p = $('g-phone'); if (from) { p.querySelector('strong').textContent = from; p.querySelector('.t').textContent = text; }
+    if (on && from && window.SKGVoice) window.SKGVoice(text);
     p.classList.toggle('on', on);
   }
   let tipTimer = 0, popT = 0;
@@ -824,7 +835,7 @@ export async function start(opts = {}) {
     const mocks = CH.mocks || ['A clerk, after all.'];
     e.querySelector('.big').textContent = o.big || (won ? 'Cleared' : 'Fallen');
     e.querySelector('.k').textContent = o.k || (won ? '' : '斃れる');
-    e.querySelector('p').textContent = o.p || (won ? '' : 'Ryōmen Sukuna: "' + mocks[Math.floor(Math.random() * mocks.length)] + '"');
+    e.querySelector('p').textContent = o.p || (won || !mocks.length ? '' : 'Ryōmen Sukuna: "' + mocks[Math.floor(Math.random() * mocks.length)] + '"');
     const nx = o.next && CHAPTERS[o.next];
     e.querySelector('.next').textContent = nx ? 'Unlocked: ' + nx.label + ' · ' + nx.title : '';
     const acts = e.querySelector('.acts');
