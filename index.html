@@ -46,6 +46,10 @@ nav button:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
 #taunt .who b{font:800 14px "Shippori Mincho B1",serif;color:var(--red);font-weight:800;margin-right:6px}
 #taunt .line{margin:0;font:800 clamp(17px,1.5vw,21px)/1.4 "Shippori Mincho B1",Georgia,serif;color:var(--ink);text-shadow:0 0 18px rgba(192,20,31,.55),0 2px 4px #000;min-height:2.8em}
 #taunt .line::before{content:"「";color:var(--red)}#taunt .line::after{content:"」";color:var(--red)}
+#taunt .jz{display:none;stroke:#e0b04e}#taunt[data-face=josiah] .jz{display:inline}#taunt[data-face=josiah] .fF,#taunt[data-face=josiah] .fR,#taunt[data-face=josiah] .sk{display:none}
+#taunt[data-face=josiah][data-mode=hunt] .who b,#taunt[data-face=josiah][data-mode=hunt] .line::before,#taunt[data-face=josiah][data-mode=hunt] .line::after{color:#e0b04e}
+#taunt[data-face=josiah][data-mode=hunt] .line{text-shadow:0 0 18px rgba(224,176,78,.45),0 2px 4px #000}
+#taunt[data-face=josiah][data-mode=vengeful] .jz{stroke:var(--red);filter:drop-shadow(0 0 6px rgba(255,30,40,.8))}#taunt[data-face=josiah][data-mode=vengeful] .jzb{stroke-dasharray:9 7}
 /* panels */
 .panel{position:fixed;inset:0;display:grid;place-items:center;padding:20px;background:rgba(4,1,2,.78);backdrop-filter:blur(6px);opacity:0;visibility:hidden;transition:opacity .25s,visibility .25s;z-index:5}
 .panel.open{opacity:1;visibility:visible}
@@ -145,8 +149,9 @@ input[type=range]{width:min(240px,45vw);accent-color:var(--red);height:44px}
       <circle cx="30" cy="30" r="27" fill="none" stroke="#5a1218" stroke-width="1.5"/>
       <path class="fF" d="M29 5 A25 25 0 0 0 29 55 L29 46 C22 46 18 42 17 38 L12 36 L16 33 L13 27 L18 25 C18 14 23 9 29 9 Z"/>
       <path class="fR" d="M31 5 A25 25 0 0 1 31 55 L31 46 C38 46 42 42 43 38 L48 36 L44 33 L47 27 L42 25 C42 14 37 9 31 9 Z"/>
-      <path d="M17 24 l7 1.5 M43 24 l-7 1.5" stroke="#060203" stroke-width="2.2" stroke-linecap="round"/>
-      <line x1="30" y1="3" x2="30" y2="57" stroke="#e0b04e" stroke-width="1" opacity=".6"/>
+      <path class="sk" d="M17 24 l7 1.5 M43 24 l-7 1.5" stroke="#060203" stroke-width="2.2" stroke-linecap="round"/>
+      <line class="sk" x1="30" y1="3" x2="30" y2="57" stroke="#e0b04e" stroke-width="1" opacity=".6"/>
+      <g class="jz" fill="none" stroke-width="4.5" stroke-linecap="round"><ellipse cx="22" cy="30" rx="11" ry="7" transform="rotate(-35 22 30)"/><path class="jzb" d="M33 28 a11 7 0 1 1 6 13 M41 21 a11 7 0 0 1 -1 5"/></g>
     </svg>
     <div><p class="who"><b>両面宿儺</b><span id="t-face">Ryōmen Sukuna, front face</span></p><p class="line" id="t-line"></p></div>
   </aside>
@@ -265,6 +270,10 @@ const items=[
   {id:'settings',label:'Settings'},
   {id:'quit',label:'Quit'}];
 const progress=()=>{ try{ return JSON.parse(localStorage.getItem('skg-progress')||'{}'); }catch(e){ return {}; } };
+// which main menu: after beating the Prime Secretary (Chapter 5), Josiah hunts him, chains and all; after the hospital
+// ending (4A) his chains are gone and he wants the man who clapped; otherwise Sukuna mocks him. Chapter 5 wins if both.
+const menuMode=()=>{ const c=progress().cleared||[]; return c.includes('ch5')?'hunt':c.includes('ch4a')?'vengeful':'sukuna'; };
+S.mode=menuMode();
 const CH_META=[
   {id:'prologue',label:'Prologue',title:'Arrival',where:'Sendai Airport · 14 November 2018'},
   {id:'ch1',label:'Chapter 1',title:'Operation: Sendai',where:'Jōzenji-dōri, Aoba-ku · 15 November'},
@@ -285,7 +294,7 @@ function select(i,sound=true){ sel=(i+btns.length)%btns.length; if(sound&&window
 select(0,false);
 const bindMenu=()=>btns.forEach((b,i)=>{ b.addEventListener('pointerenter',()=>{ if(i!==sel) select(i); }); b.addEventListener('click',()=>{ select(i,false); activate(); }); });
 bindMenu();
-function refreshMenu(){ syncContinue(); drawMenu(); btns=[...menu.querySelectorAll('button')]; bindMenu(); select(sel,false); }
+function refreshMenu(){ S.mode=menuMode(); syncContinue(); drawMenu(); btns=[...menu.querySelectorAll('button')]; bindMenu(); select(sel,false); }
 
 const toast=document.getElementById('toast'); let tt;
 function say(m){ toast.textContent=m; toast.classList.add('show'); clearTimeout(tt); tt=setTimeout(()=>toast.classList.remove('show'),2200); }
@@ -418,6 +427,22 @@ const pairs=[
   ['The chronicle says I had no nape to my neck.','And you have no spine. We are both missing something.'],
   ['Hida knew me as a founder of temples.','Norwich will know you as the man who never came home.'],
   ['Press it, then. New Game.','We have waited since the reign of Nintoku. A few more minutes costs us nothing.']];
+// Josiah speaks instead of Sukuna once an ending has been reached (see menuMode)
+const josiahLines={
+  vengeful:['You. In the corridor. I heard every clap.','Five claps. I counted. I\'ll pay you back one for each.','Gold eyes in the dark. I won\'t forget them.',
+    'You took my chains while I was on my knees. Remember that, because I will.','Who claps at a man on the floor? I\'ll find out. Then I\'ll find you.',
+    'Nobody special, I said. You\'ll wish you\'d let me stay that way.','You let me walk out of that hospital. That was your mistake.',
+    'Clap again. Go on. I\'m listening for it.','No chains. Fine. I\'ll come for you with my bare hands.'],
+  hunt:['Norwich, 1980. You were there. Now I know where to start looking.','Prime Secretary. You wrote the rules. I\'m going to read every one of them.',
+    'You said you\'re never anywhere. Everyone is somewhere.','Tajiri Juko was a pen. I\'m coming for the hand that held it.',
+    'You are me, you said. Then you know I don\'t give up.','Leave means leave, they said. Not any more.',
+    'A formal complaint wasn\'t enough. I\'m delivering the next one in person.','Whitehall, Sendai, the Big Bang. Wherever you\'ve filed yourself, I\'ll find you.',
+    'You reset the world once. You won\'t get the chance again.']};
+const josiahCtx={
+  vengeful:{cont:'Back to it. He\'s still out there.',chapters:'Go back as far as you like. He\'ll still be clapping.',quit:'I\'m not going home. Not yet.',
+    codex:'There\'s no page for him. There will be.',settings:'Turn it down if you like. I can still hear him.',back:'Back. Fine.',idle:'Stood here long enough. Somewhere, he\'s still laughing.'},
+  hunt:{cont:'Where was I? Right. Finding him.',chapters:'Going back over the evidence. Good.',quit:'Go on. I\'ll keep looking without you.',
+    codex:'Read his file. It\'s longer than it used to be.',settings:'Adjust what you need. He isn\'t waiting.',back:'Back. Every minute counts.',idle:'Standing still won\'t find him.'}};
 const ctxLines={
   cont:['rear','Back for more? We kept your place.'],
   chapters:['front','Skipping ahead? We already know how it ends.'],
@@ -427,12 +452,16 @@ const ctxLines={
   back:['rear','Back so soon? There are two endings, Richards. Neither is kind.'],
   idle:['front','Still standing there with your arms folded? We have time. You do not.']};
 const box=document.getElementById('taunt'), line=document.getElementById('t-line'), who=document.getElementById('t-face');
-let order=[], pending=[], nextAt=performance.now()+3500, shown=false, typer=0, lastInput=performance.now(), lastCtx={};
-const shuffle=()=>{ order=pairs.map((_,i)=>i).sort(()=>Math.random()-.5); };
+let order=[], orderMode='', pending=[], nextAt=performance.now()+3500, shown=false, typer=0, lastInput=performance.now(), lastCtx={};
+const pool=()=>S.mode==='sukuna'?pairs:josiahLines[S.mode];
+const shuffle=()=>{ orderMode=S.mode; order=pool().map((_,i)=>i).sort(()=>Math.random()-.5); };
 function growl(face){ if(!window.SKGaudio) return; window.SKGaudio(face==='front'?1:0.72); }
+const whoB=box.querySelector('.who b');
 function show(face,text){
-  box.dataset.face=face; who.textContent='Ryōmen Sukuna, '+(face==='front'?'front face':'rear face');
-  clearInterval(typer); box.classList.add('show'); shown=true; growl(face); S.lash=1;
+  box.dataset.face=face; box.dataset.mode=S.mode;
+  if(face==='josiah'){ whoB.textContent='リチャーズ'; who.textContent='Josiah Richards'; if(window.SKGVoice) window.SKGVoice(text); if(S.mode==='hunt') S.lash=1; }
+  else { whoB.textContent='両面宿儺'; who.textContent='Ryōmen Sukuna, '+(face==='front'?'front face':'rear face'); growl(face); S.lash=1; }
+  clearInterval(typer); box.classList.add('show'); shown=true;
   if(S.mot){ line.textContent=text; return; }
   let k=0; line.textContent=''; typer=setInterval(()=>{ line.textContent=text.slice(0,++k); if(k>=text.length) clearInterval(typer); },24);
 }
@@ -446,11 +475,12 @@ setInterval(()=>{
   if(now<nextAt) return;
   if(!pending.length){
     if(shown){ hide(); nextAt=now+6500; return; }
-    if(!order.length) shuffle(); const p=pairs[order.pop()]; pending=[['front',p[0]],['rear',p[1]]];
+    if(!order.length||orderMode!==S.mode) shuffle(); const p=pool()[order.pop()];
+    pending=S.mode==='sukuna'?[['front',p[0]],['rear',p[1]]]:[['josiah',p]];
   }
   const [f,t]=pending.shift(); show(f,t); nextAt=now+hold(t);
 },200);
-function ctx(k){ const now=performance.now(); if(lastCtx[k]>now-20000) return; lastCtx[k]=now; pending=[ctxLines[k]]; nextAt=now+(k==='back'||k==='codex'||k==='settings'?900:0); }
+function ctx(k){ const now=performance.now(); if(lastCtx[k]>now-20000) return; lastCtx[k]=now; pending=[S.mode==='sukuna'?ctxLines[k]:['josiah',josiahCtx[S.mode][k]]]; nextAt=now+(k==='back'||k==='codex'||k==='settings'?900:0); }
 ['pointermove','keydown','pointerdown'].forEach(ev=>addEventListener(ev,()=>{lastInput=performance.now()},{passive:true}));
 window.taunt={ctx,onSelect:id=>{ if(id==='cont'||id==='quit'||id==='chapters') ctx(id); },onClose:id=>{ if(id==='p-codex') ctx('codex'); if(id==='p-settings') ctx('settings'); }};
 }

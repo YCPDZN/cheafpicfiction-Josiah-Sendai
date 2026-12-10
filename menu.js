@@ -1,4 +1,6 @@
 /* Main menu scene: Josiah in the red-black void with golden chains circling him.
+   S.mode (set by index.html from the save) picks the scene: 'sukuna' and 'hunt' are this one, arms folded;
+   'vengeful' (after the hospital ending) has no chains, no gold light, and Josiah standing with his fists clenched.
    Runs after the classic script in index.html has set up window.SKG. Bundled into skg.bundle.js. */
 import * as THREE from 'three';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
@@ -68,7 +70,7 @@ const comp=new EffectComposer(renderer); comp.addPass(new RenderPass(scene,cam))
 const bloom=new UnrealBloomPass(new THREE.Vector2(1,1),0.55,0.5,0.62); comp.addPass(bloom); comp.addPass(new OutputPass());
 
 /* Josiah: load the supplied model and fold his arms across his chest */
-let josiah=null, head=null, chest=null;
+let josiah=null, head=null, chest=null, spine=null, arms={};
 function crossArms(root){
   // pose the rig's shoulders and elbows into folded arms
   const pose={_L:{fwd:-0.3,out:-0.12,dir:[1,0.1,0.38]},_R:{fwd:-0.38,out:0.12,dir:[-1,0.2,0.46]}}, down=new THREE.Vector3(0,-1,0);
@@ -85,10 +87,27 @@ function crossArms(root){
     const gltf=await new GLTFLoader().parseAsync(bin,'');
     josiah=gltf.scene; crossArms(josiah); chest=josiah.getObjectByName('Chest');
     josiah.traverse(o=>{ if(o.isMesh){ o.castShadow=true; o.receiveShadow=true; o.frustumCulled=false; } });
-    head=josiah.getObjectByName('Head'); josiah.rotation.y=-0.22; scene.add(josiah);
+    head=josiah.getObjectByName('Head'); spine=josiah.getObjectByName('Spine'); josiah.rotation.y=-0.22; scene.add(josiah);
+    for(const n of ['UpperArm_L','UpperArm_R','ForeArm_L','ForeArm_R']){ const b=josiah.getObjectByName(n); if(b) arms[n]={b,crossed:b.quaternion.clone()}; }
+    mode=null;
   }catch(e){ console.warn('model failed',e); }
   window.hideLoader();
 })();
+
+/* the scene for each menu mode */
+let mode=null;
+const fist=new THREE.Quaternion(), eu=new THREE.Euler();
+function applyMode(m){
+  mode=m; const v=m==='vengeful';
+  for(const c of chains) c.mesh.visible=!v;
+  pool.material.color.set(v?0xb0040c:0x8a0610); pool.material.opacity=v?0.5:0.35;
+  if(!josiah) return;
+  josiah.rotation.y=v?-0.05:-0.22;
+  // vengeful: arms down at his sides, a little out from the body, elbows bent, fists clenched; otherwise folded
+  const set=(n,x,z)=>{ const a=arms[n]; if(!a) return; if(v) a.b.quaternion.setFromEuler(eu.set(x,0,z)); else a.b.quaternion.copy(a.crossed); };
+  set('UpperArm_L',0.12,-0.2); set('UpperArm_R',0.12,0.2); set('ForeArm_L',-0.4,0); set('ForeArm_R',-0.4,0);
+  if(spine) spine.rotation.x=v?0.1:0;
+}
 
 /* framing: Josiah right of the menu on wide screens, centred above it on phones */
 let narrow=false;
@@ -103,16 +122,23 @@ function frame(){
   if(S.paused){ clock.getDelta(); requestAnimationFrame(frame); return; }
   const dt=Math.min(clock.getDelta(),0.05); t+=dt; const slow=S.mot?0.35:1;
   if(S.lash){ lash=1; S.lash=0; } lash=Math.max(0,lash-dt*1.6);
-  if(S.pulse){ goldL.intensity=9; S.pulse=0; } goldL.intensity+= (4-goldL.intensity)*Math.min(1,dt*4);
+  if(S.mode!==mode) applyMode(S.mode); const venge=mode==='vengeful';
+  if(S.pulse){ if(!venge) goldL.intensity=9; S.pulse=0; } goldL.intensity+= ((venge?0:4)-goldL.intensity)*Math.min(1,dt*4);
   placeChains(dt*slow,lash);
   embers.visible=S.emb;
   if(S.emb){ for(let i=0;i<EN;i++){ let y=ep[i*3+1]+ev[i]*dt*slow; if(y>4.2) y=0; ep[i*3+1]=y; ep[i*3]+=Math.sin(t*0.7+i)*0.0015*slow; } eg.attributes.position.needsUpdate=true; }
   if(josiah){ josiah.position.y=Math.sin(t*1.3)*0.006;
-    if(head){ head.rotation.y=0.18*Math.sin(t*0.23*slow)+0.06*Math.sin(t*0.71*slow); head.rotation.x=0.05+0.02*Math.sin(t*0.4); }
-    if(chest) chest.rotation.x=0.025*Math.sin(t*1.6); }
+    if(venge){
+      // head lowered, glaring out from under his brow; heavy breathing; fists trembling
+      if(head){ head.rotation.y=0.05*Math.sin(t*0.31*slow); head.rotation.x=0.24+0.015*Math.sin(t*0.5); }
+      if(chest) chest.rotation.x=0.09+0.045*Math.sin(t*2.4);
+      for(const s of ['L','R']){ const a=arms['ForeArm_'+s]; if(a) a.b.rotation.x=-0.4+Math.sin(t*31+(s==='L'?0:1.7))*0.012; }
+    } else {
+      if(head){ head.rotation.y=0.18*Math.sin(t*0.23*slow)+0.06*Math.sin(t*0.71*slow); head.rotation.x=0.05+0.02*Math.sin(t*0.4); }
+      if(chest) chest.rotation.x=0.025*Math.sin(t*1.6); } }
   const dist=narrow?7.0:6.2, sway=S.mot?0:0.25;
   cam.position.set(Math.sin(t*0.11)*sway, narrow?1.9:1.55, dist+Math.cos(t*0.09)*sway*0.4); cam.lookAt(0,narrow?1.5:1.3,0);
-  rimL.intensity=30+Math.sin(t*2.3)*3+lash*30;
+  rimL.intensity=(venge?42:30)+Math.sin(t*2.3)*3+lash*30; rimR.intensity=venge?34:26; key.intensity=venge?18:26;
   if(S.glow) comp.render(); else renderer.render(scene,cam);
   requestAnimationFrame(frame);
 }
