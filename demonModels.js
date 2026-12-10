@@ -18,6 +18,8 @@ export const MODELS = {
   tadai: {h: 3.9, ground: true, armK: 1, legK: 1, eye: 0.075},
   kazai: {h: 4.0, ground: true, armK: 1, legK: 1, eye: 0.065},
   the_prime_secretary: {h: 3.4, ground: false, armK: 1, legK: 0, dangle: 1, eye: 0.05},
+  // his NOSTRA TACTICS I model, converted by tools/nt1_to_boss.py (a rigid-part figure, so its colours are baked into the mesh)
+  nt1_prime_secretary: {h: 3.4, ground: false, armK: 1, legK: 0, dangle: 1, eye: 0.05},
   demonwoman: {h: 1.95, ground: true, armK: 0.5, legK: 0.3, eye: 0.035},
   // three arms: an axe raised (L), a small axe and the sword (L2), the bow (R). The axes do the melee
   // (swipes to his +x side are taken by L2), the bow arm only lifts for the arrow barrage.

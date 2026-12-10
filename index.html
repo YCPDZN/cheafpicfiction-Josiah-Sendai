@@ -320,7 +320,10 @@ const codex=[
   {t:'Josiah Richards',tag:'Protagonist',p:['A civil servant of the British Cabinet Office, currently on a period of leave.','He travelled to Japan to find one man. He fights with golden chains.'],f:[['Role','Civil servant, Cabinet Office (on leave)'],['Hometown','Norwich, England'],['Weapon','Golden chains'],['Location','Sendai, Japan']]},
   {t:'Tajiri Juko',tag:'Target',p:['The one man Josiah came to Japan to find.','Responsible for the Camden Attack on 31 October 2018.'],f:[['Wanted for','The Camden Attack'],['Last trail','Sendai']]},
   {t:'The Camden Attack',tag:'Event · London',p:['An attack in Camden on 31 October 2018, carried out by Tajiri Juko.','It is the reason Josiah Richards left London for Japan.'],f:[['Date','31 October 2018'],['Place','Camden, London'],['Responsible','Tajiri Juko']]},
-  {t:'The Prime Secretary',tag:'Unknown · Whitehall',p:['A title Josiah has never seen in any Cabinet Office directory, organisation chart or minute, and he has read a great many of them.','The only one to speak of the Prime Secretary is Ryōmen Sukuna, who claims that Tajiri Juko is not the one Josiah should be hunting, and that the Prime Secretary is the one pulling the strings.','Whether a demon king who has slept for sixteen centuries should be believed about the British civil service is another question. He seems very sure.','In another timeline, the Prime Secretary reset reality back to the Big Bang. Where he came from is unknown.'],f:[['Identity','Unknown'],['Origins','Unknown'],['Named by','Ryōmen Sukuna'],['Children','Lord Zark and Archamus'],['Alleged link','Tajiri Juko and the Camden Attack'],['Status','Unconfirmed']]},
+  {t:'The Prime Secretary',tag:'Unknown · Whitehall',p:['A title Josiah has never seen in any Cabinet Office directory, organisation chart or minute, and he has read a great many of them.','The only one to speak of the Prime Secretary is Ryōmen Sukuna, who claims that Tajiri Juko is not the one Josiah should be hunting, and that the Prime Secretary is the one pulling the strings.','Whether a demon king who has slept for sixteen centuries should be believed about the British civil service is another question. He seems very sure.','In another timeline, the Prime Secretary reset reality back to the Big Bang. Where he came from is unknown.'],f:[['Identity','Unknown'],['Origins','Unknown'],['Named by','Ryōmen Sukuna'],['Children','Lord Zark and Archamus'],['Alleged link','Tajiri Juko and the Camden Attack'],['Status','Unconfirmed']],
+    // rewritten once Chapter 5 is cleared: the reveal at Kitayama
+    after:{c:'ch5',tag:'Josiah Richards · another timeline',p:['His name is Josiah Richards.','In a timeline that no longer exists, a civil servant from Norwich rose to become the first Prime Secretary of the United Kingdom. Then he wound reality back to the Big Bang and began it all again. Whatever he became in doing so, he did not come back as a man.','His sons were born in the new beginning: Lord Zark, the Prime Evil, and Archamus, the Prime Good. Ryōmen Sukuna learned at the feet of the first of them.','When the world he had restarted reached 1980, he went to Norwich Hospital and stood at the foot of a bed where a woman held her newborn son. She never saw him. The baby was Josiah.','He almost never appears in person. For Josiah, he came to Kitayama himself, and Josiah drove him off.','Tajiri Juko was a pen, and the Camden Attack a signature. Why he wrote them, and why he reset everything in the first place, he has not said.'],
+      f:[['Identity','Josiah Richards, from a reset timeline'],['Origins','Norwich, England'],['Office','First Prime Secretary of the United Kingdom, in a timeline that no longer exists'],['Children','Lord Zark and Archamus'],['Behind','Tajiri Juko and the Camden Attack'],['Seen','Norwich Hospital, 1980 · Kitayama, 2018'],['Status','At large. Never anywhere.']]}},
   {t:'Sendai, 2018',tag:'Location',p:['The city in Miyagi Prefecture where Josiah begins his search.','As soon as he arrived, the focus shifted from the man he was hunting to demon spirits.'],f:[['Prefecture','Miyagi'],['Year','2018']]},
   {t:'Demon Spirits',tag:'Threat',p:['The presence that took over Josiah\'s mission the moment he set foot in Sendai.','They answer to Kazai, and Kazai answers to the grave at Kitayama.'],f:[]},
   {t:'Tadai',tag:'Curse spirit · タダイ',need:'ch1',p:['A lone curse who waits under dead streetlights and counts the footsteps of the people he means to kill.','One great violet eye, which can fire a beam through a man and the wall behind him. Hit the eye while it charges and he falters.'],f:[['First met','Jōzenji-dōri, Chapter 1'],['Twin','Kazai'],['Weakness','Bright light; interrupting the charge']]},
@@ -334,10 +337,12 @@ const cl=document.getElementById('codex-list'), ce=document.getElementById('code
 cl.innerHTML=codex.map((c,i)=>`<li><button data-c="${i}">${c.t}</button></li>`).join('');
 const cbs=[...cl.querySelectorAll('button')];
 const known=c=>!c.need||(progress().unlocked||[]).includes(c.need);
-function showC(i){ const c=codex[i]; cbs.forEach((b,k)=>b.classList.toggle('on',k===i));
+// an entry with "after" changes once that chapter is cleared
+const view=c=>c.after&&(progress().cleared||[]).includes(c.after.c)?{...c,...c.after}:c;
+function showC(i){ const c=view(codex[i]); cbs.forEach((b,k)=>b.classList.toggle('on',k===i));
   if(!known(c)){ ce.innerHTML=`<p class="tag">Unknown</p><h3>? ? ?</h3><p>This entry is written as you reach it.</p>`; return; }
   ce.innerHTML=`<p class="tag">${c.tag}</p><h3>${c.t}</h3>${c.p.map(x=>`<p>${x}</p>`).join('')}${c.f.length?`<dl>${c.f.map(([a,b])=>`<dt>${a}</dt><dd>${b}</dd>`).join('')}</dl>`:''}`; }
-function drawCodexList(){ cbs.forEach((b,i)=>{ b.textContent=known(codex[i])?codex[i].t:'? ? ?'; }); }
+function drawCodexList(){ cbs.forEach((b,i)=>{ b.textContent=known(codex[i])?view(codex[i]).t:'? ? ?'; }); }
 cbs.forEach((b,i)=>b.addEventListener('click',()=>{showC(i);clink(1.15)}));
 cl.addEventListener('keydown',e=>{ const i=cbs.indexOf(document.activeElement); if(i<0) return;
   if(['ArrowDown','ArrowRight'].includes(e.key)){e.preventDefault();cbs[(i+1)%cbs.length].focus();cbs[(i+1)%cbs.length].click();}
@@ -493,7 +498,50 @@ const VOICE={
   'Enough. Brother, together!':'CH3FIGHT3',
   "It's done.":'CH3_POST_FIGHT1',
   'Not… done. If I go into the dark, Richards…':'CH3_POST_FIGHT2',
-  "Oh, no you don't.":'CH3_POST_FIGHT4'};
+  '…you come with me.':'CH3_POST_FIGHT3',
+  "Oh, no you don't.":'CH3_POST_FIGHT4',
+  'Ahh. Air. It has been a long time since Takefurukuma.':'CH4BSUKUNA1',
+  'And look, brother. The clerk who dodged.':'CH4BSUKUNA2',
+  'Tadai aimed for your heart and broke our seal instead. We ought to thank you.':'CH4BSUKUNA3',
+  "Don't. I'm putting you back.":'CH4BSUKUNA4',
+  'With what? A lanyard and a can of coffee?':'CH4BSUKUNA5',
+  'With these.':'CH4BSUKUNA6',
+  'Golden chains. How very imperial.':'CH4BSUKUNA7',
+  'Two faces, Richards. You can only dazzle one of them.':'CH4BSUKUNA8',
+  'We have seen your little lightning already.':'CH4BSUKUNA9',
+  'Canned coffee. The elixir of the civil service.':'CH4BSUKUNA10',
+  'Enough play. Hida remembers how I fought.':'CH4BSUKUNA11',
+  'Four arms, civil servant. Count them as they land.':'CH4BSUKUNA12',
+  'Sixteen centuries… undone by a civil servant on leave.':'CH4BSUKUNA13',
+  'Do not look so pleased, Richards. Tajiri Juko still walks. And Sendai still waits.':'CH4BSUKUNA14',
+  'Back you go.':'CH4BSUKUNA15',
+  'I am now. Mostly.':'CH4BSUKUNA16',
+  "Juko's still out there. Leave means leave, they said.":'CH4BSUKUNA17',
+  'Who is this? How did you get this number?':'CH5PRIMESEC2',
+    'I do not usually come in person, Mr Richards. For you, I have made an exception.':'CH5PRIMESEC3',
+  'Tajiri Juko was a pen. Camden was a signature. You have been reading my paperwork for weeks.':'CH5PRIMESEC4',
+  'Norwich Hospital. 1980. It was raining. Your mother kept saying, "There you are."':'CH5PRIMESEC5',
+  '…How do you know that?':'CH5PRIMESEC6',
+  'I was standing at the foot of her bed. She never saw me.':'CH5PRIMESEC7',
+  'Leave my mum out of your paperwork.':'CH5PRIMESEC8',
+  'Our mum, Josiah.':'CH5PRIMESEC9',
+  '…What?':'CH5PRIMESEC10',
+  'You are me.':'CH5PRIMESEC11',
+  'No. No, no, no— NO!':'CH5PRIMESEC12',
+  'Camden was you? People died in Camden, and you call it a signature?':'CH5BOSSFIGHT1',
+  "Don't you dare call her \"our mum\". You just stood there and watched!":'CH5BOSSFIGHT2',
+  "You wiped out everything once. I won't let you do it twice!":'CH5BOSSFIGHT3',
+  "If that's what I turn into, I'd rather stay a clerk for ever!":'CH5BOSSFIGHT4',
+  'Look at me! You wrote every rule there is, so answer for one!':'CH5BOSSFIGHT5',
+  'Light? I was there when it was first switched on.':'CH5BOSSFIGHT6',
+  'Once was enough, Mr Richards.':'CH5BOSSFIGHT7',
+  'I reset this world once before, Mr Richards. I could do it again from here.':'CH5BOSSFIGHT8',
+  'Enough. You have made your point, Mr Richards.':'CH5BOSSFIGHT9',
+  'I am not usually anywhere, you understand. That is rather the point of me.':'CH5BOSSFIGHT10',
+  'You were in Norwich.':'CH5BOSSFIGHT11',
+  'Once. I had my reasons. They are not in your file.':'CH5BOSSFIGHT12',
+  'Archamus will be along presently. Do give my regards to Whitehall.':'CH5BOSSFIGHT13',
+  "Tell him I'm on leave.":'CH5BOSSFIGHT14'};
 let voiceNow=null;
 window.SKGVoice=text=>{ const f=VOICE[text]; if(!f) return;
   try{ if(voiceNow) voiceNow.pause(); voiceNow=new Audio('assets/voice/'+f+'.mp3'); voiceNow.volume=Math.min(1,S.vol/100); voiceNow.play().catch(()=>{}); }catch(e){} };
