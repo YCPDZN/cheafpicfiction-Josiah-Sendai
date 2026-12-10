@@ -154,6 +154,25 @@ export function hurtPose(o, t) {
   o.Hips[0] -= 0.3 * k; o.Spine = [-0.25 * k, 0, 0]; o.Head = [-0.35 * k, 0, 0];
   arm(o, 'L', 0.3 * k, 0.9 * k + 0.2, -0.4); arm(o, 'R', 0.3 * k, 0.9 * k + 0.2, -0.4);
 }
+// on his knees. up (0..1) lifts his face to the ceiling and opens his arms; at 0 he is hunched, hands over his face, sobbing
+export function kneelPose(o, t, up = 0) {
+  const d = 1 - up, sob = Math.sin(t * 11) * 0.03 * d;
+  o.hipY = -0.44; o.Hips = [0, 0, 0];
+  leg(o, 'L', 0.05, 1.6, 0.7, 0.1); leg(o, 'R', 0.05, 1.6, 0.7, 0.1);
+  o.Spine = [0.35 * d - 0.08 * up, 0, 0]; o.Chest = [0.3 * d - 0.15 * up + sob, 0, 0];
+  o.Neck = [0.25 * d - 0.3 * up, 0, 0]; o.Head = [0.35 * d - 0.55 * up, 0, 0];
+  arm(o, 'L', lerp(-1.25, -0.25, up), lerp(0.05, 0.35, up), lerp(-2.2, -0.25, up)); arm(o, 'R', lerp(-1.25, -0.25, up), lerp(0.05, 0.35, up), lerp(-2.2, -0.25, up));
+}
+// reaching for his chains: right arm thrust out, left hand gripping the right forearm. strain makes it shake
+export function summonPose(o, t, strain = 0) {
+  stance(o, t); o.hipY = -0.06; const sh = Math.sin(t * 40) * 0.05 * strain;
+  arm(o, 'R', -1.55 + sh, -0.05, -0.05 + sh); arm(o, 'L', -1.2, -0.45, -1.35);
+  o.Head = [0.08, 0, 0]; o.Neck = [0, 0, 0]; o.Chest = [0.05 + sh * 0.5, 0, 0]; o.Spine = [0.08, 0, 0];
+}
+// looking down at his empty right hand
+export function starePose(o, t) {
+  relaxed(o, t); arm(o, 'R', -0.85, 0.12, -1.35); o.Head = [0.55, 0, 0]; o.Neck = [0.25, 0, 0];
+}
 // knocked flat on his back; kip (0..1) is the kip-up back to his feet.
 export function downPose(o, lie, kip) {
   const L = lie * (1 - ease(kip)), s = Math.sin(Math.PI * kip);

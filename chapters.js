@@ -459,34 +459,41 @@ const ch3 = {
 const SUKUNA_CHASE = {id: 'sukuna', look: 'sukuna', name: '両面宿儺', sub: 'Ryōmen Sukuna, not yet whole', invuln: true, chase: true, hp: 1, poise: [150, 150], speed: 3.1, scale: 0.66, hover: 0,
   thinkK: 1.3, lockY: 2.6, ring: 0xff2a10,
   moves: {swipe: {dmg: 18, combo: [2, 3], w: 0.7, reach: 3.4}, lunge: {dmg: 24, speed: 13}, barrage: {n: [2, 3], shot: 'arrow', color: 0xff3a2a, dmg: 12, speed: 14, fan: 2, spread: 0.12, y: 2.4}},
-  lines: {flash: [SF, 'Again with the camera. We are not a tourist attraction.', 2.6, true]}};
+  lines: {flash: [SF, 'Again with the camera. We are not a tourist attraction.', 4.7, true]}};
 const BED = HOSPITAL.bed;
+// a man in silhouette at the end of the corridor, after Josiah breaks down. He is never named; he never speaks.
+// (His shape is the Prime Secretary's NOSTRA TACTICS I model, all black but for two gold eyes.)
+const FIGURE = {id: 'figure', name: '', sub: '', hp: 1, poise: [1, 1], hover: 0,
+  look: {robe: 0x000000, robeEm: [0, 0, 0], mask: 0x000000, horns: 0, eyes: 'two', eyeCol: 0xffc34a, light: 0x000000, arms: 2, armCol: 0x000000, claw: 0x000000,
+    hair: 0x000000, h: 1.9, r: 0.5, tatters: false, model: 'nt1_prime_secretary', silhouette: true}};
 
 const ch4a = {
   id: 'ch4a', label: 'Chapter 4A', title: 'Flight', world: buildHospital, music: 41, branch: 'hit',
   card: {k: '逃走', n: 'Flight', d: 'Sendai Hospital, Ward 3 East · 20 November 2018, 03:14'},
   player: {hp: 100, start: 64, coffee: 2},
-  bosses: [SUKUNA_CHASE], healLine: [SR, 'Hospital coffee, even. You poor thing.', 2.4, true], flashImmuneLine: [SF, 'Blink at us all you like.', 2, true],
+  bosses: [SUKUNA_CHASE, FIGURE], healLine: [SR, 'Hospital coffee, even. You poor thing.', 4.6, true], flashImmuneLine: [SF, 'Blink at us all you like.', 3, true],
   mocks: ['Caught you. Back to bed, civil servant.', 'Five days asleep and you still run like a clerk.', 'We did warn you. We are very good at waiting.'], firstStage: 'escape',
   cuts: {
     intro: {
-      len: 30.4,
+      len: 35.2,
+      // timed to the recorded voice lines (CH4ASUKUNA1–5)
       ev: [
         [0.05, G => { G.title(true); G.W.lights('normal'); }],
         [3.4, G => G.title(false)],
         [4.0, G => { G.phone(true, HALE, 'Five days, Josiah. You\'ve been out five days. The Embassy is sending someone up from Tokyo.'); G.A.buzz(); }],
         [7.8, G => { G.phone(true, HALE, 'And the news says the grave at Kitayama is empty. Please tell me that means nothing.'); G.A.buzz(); }],
-        [11.4, G => { G.phone(false); G.say(JR, '…Empty.', 1.6); }],
+        [11.4, G => { G.phone(false); G.say(JR, '…Empty.', 1.4); }],
         [13.2, G => { G.W.flicker = 1.6; G.W.tv([['両面宿儺 両面宿儺', '700 54px "Shippori Mincho B1", serif'], ['両面宿儺 両面宿儺', '700 54px "Shippori Mincho B1", serif'], ['おはよう', '700 54px "Shippori Mincho B1", serif']], '#3a0006'); G.A.buzzHum(); G.W.ecgRate = 2.1; }],
-        [14.2, G => { G.say(SF, 'Good morning, civil servant. We let you sleep. It seemed only polite.', 3.4, true); G.A.growl(1); }],
-        [17.8, G => { G.say(SR, 'You took Tadai\'s light so bravely. It opened our grave rather nicely.', 3.4, true); G.A.growl(0.72); }],
-        [21.4, G => { G.W.lights('red'); G.A.alarm(); }],
-        [22.0, G => { G.say(SF, 'Now. Shall we see how fast a wounded clerk can run?', 3, true); G.A.laugh(1); }],
-        [24.4, G => { G.A.burst(); G.FX.burst(-3.6, 1.6, 12.6, 40, 0xff2a10, 4); }],
-        [27.6, G => G.say(JR, 'Not today.', 1.6)]
+        [14.2, G => { G.say(SF, 'Good morning, civil servant. We let you sleep. It seemed only polite.', 6, true); G.A.growl(1); }],
+        [20.3, G => { G.say(SR, 'You took Tadai\'s light so bravely. It opened our grave rather nicely.', 6.4, true); G.A.growl(0.72); }],
+        [26.2, G => { G.W.lights('red'); G.A.alarm(); }],
+        [27.2, G => { G.say(SF, 'Now. Shall we see how fast a wounded clerk can run?', 5.1, true); G.A.laugh(1); }],
+        [29.6, G => { G.A.burst(); G.FX.burst(-3.6, 1.6, 12.6, 40, 0xff2a10, 4); }],
+        [32.4, G => G.say(JR, 'Not today.', 1.9)]
       ],
       start(G) { G.P.cineY = 0.45; },
       update(G, t) {
+        t = retime(t, [[0, 0], [14.2, 14.2], [20.3, 17.8], [27.2, 22.0], [32.4, 27.6], [35.2, 30.4]]);  // stretched to fit the voice lines: keys are [newTime, oldTime]
         const {P, W} = G, B = G.B.sukuna;
         if (!G._beat) G._beat = beatSound();
         if (t < 21) G._beat(G, t, W.ecgRate);
@@ -504,23 +511,64 @@ const ch4a = {
       },
       end(G) { G.P.cineY = 0; G.beginPlay('escape'); }
     },
+    // Josiah gets out, and his chains do not come. He breaks down; someone watches from the corridor, and claps.
     outro: {
-      len: 13,
+      len: 49.2,
+      // timed to the recorded voice lines (CH4ASUKUNA12–16)
       ev: [
         [0.2, G => { G.A.doors(); G.A.impact(); }],
-        [1.6, G => G.say(SF, 'Run, then. Sendai is ours either way.', 2.8, true)],
-        [4.8, G => { G.say(SR, 'We will be waiting, Richards. We are very, very good at waiting.', 3.4, true); G.A.laugh(0.72); }],
-        [8.6, G => G.say(JR, 'Then I\'ll be back. With a bigger chain.', 2.8)]
+        [1.6, G => G.say(SF, 'Run, then. Sendai is ours either way.', 4.7, true)],
+        [6.4, G => { G.say(SR, 'We will be waiting, Richards. We are very, very good at waiting.', 6.9, true); G.A.laugh(0.72); }],
+        [13.4, G => G.say(JR, 'Then I\'ll be back. With a bigger chain.', 2.7)],
+        [16.4, G => { const B = G.B.sukuna; G.A.laugh(0.72); G.A.burst(); G.FX.burst(B.x, 2, B.z, 50, 0xff2a10, 4); }],
+        // the chains don't come: twice
+        [18.8, G => G.A.chains()],
+        [19.6, G => { G.A.empty(); G.FX.burst(0, 1.3, -62.2, 8, 0xffc34a, 1); }],
+        [20.7, G => G.A.chains()],
+        [21.2, G => G.A.empty()],
+        [23.4, G => { G.A.impact(); G.shake(0.25); }],
+        [24.6, G => G.say(JR, 'I\'m Josiah Richards. From Norwich. Nobody special. Nobody at all.', 6.4)],
+        [31.8, G => G.say(JR, 'God… why have you forsaken me?', 3.4)],
+        // the corridor goes dark but for one stretch of light, and a man is standing in it
+        [36.6, G => { G.W.lights('silhouette'); G.A.powerDown(); }],
+        [37.4, G => G.A.buzzHum()],
+        ...[39.6, 40.6, 41.6, 42.6, 43.6].map(c => [c, G => G.A.clap()]),
+        [46.0, G => G.W.lights('red')]
       ],
-      start(G) { const B = G.B.sukuna; Object.assign(B, {state: 'cine', x: 0, z: -48, y: 0, yaw: Math.PI, anim: 'idle'}); },
+      start(G) { const B = G.B.sukuna; Object.assign(B, {state: 'cine', x: 0, z: -48, y: 0, yaw: Math.PI, anim: 'idle'}); B.demon.setOpacity(1); G.P.up = 0; G.P.strain = 0; },
       update(G, t) {
-        const {P} = G, B = G.B.sukuna;
-        const k = seg(t, 0, 3.2); P.cine = k < 1 ? 'walk' : 'idle'; P.speed = k < 1 ? 3 : 0; P.x = 0; P.z = lerp(-61.5, -64.4, k); P.yaw = Math.PI;
-        G.flash(seg(t, 0.4, 1.2) * 0.4 + seg(t, 9.6, 12.6));
+        const {P} = G, B = G.B.sukuna, F = G.B.figure, JZ = -62.6;
+        // Josiah: through the doors, turns back towards the corridor, reaches for his chains, then goes to his knees
+        if (t < 18) { const k = seg(t, 0, 1.6); P.cine = k < 1 ? 'walk' : 'idle'; P.speed = k < 1 ? 2.4 : 0; P.x = 0; P.z = lerp(-61.5, JZ, k); P.yaw = Math.PI; }
+        else { P.x = 0; P.z = JZ; P.speed = 0; P.yaw = lerp(Math.PI, 0, ease(seg(t, 18, 18.6))); }
+        if (t >= 18.6) P.cine = t < 20.4 ? 'summon' : t < 21.8 ? 'summon' : t < 23.4 ? 'stare' : 'kneel';
+        P.strain = t >= 20.4 && t < 21.8 ? 1 : 0.3;
+        // the chains flicker into being and die, the second time barely at all
+        const c1 = t >= 18.9 && t < 19.7 ? Math.sin(Math.PI * seg(t, 18.9, 19.7)) * (0.35 + (Math.random() < 0.3 ? -0.2 : 0)) : 0;
+        const c2 = t >= 20.7 && t < 21.2 ? Math.sin(Math.PI * seg(t, 20.7, 21.2)) * 0.15 : 0;
+        P.chainsK = Math.max(0, c1 + c2);
+        P.up = t < 31.6 ? 0 : t < 36.6 ? ease(seg(t, 31.6, 32.6)) : 1 - ease(seg(t, 36.8, 38.2));
+        // Sukuna: watches from up the corridor, laughs, and is gone
         B.z = lerp(-48, -52, seg(t, 0, 4)); B.yaw = Math.PI;
+        if (t < 16.4) B.demon.setOpacity(1); else if (t < 17.6) B.demon.setOpacity(1 - seg(t, 16.4, 17.6)); else B.state = 'hidden';
+        // the man in the corridor: fades in where Sukuna stood, a slow clap, a tilt of the head, and he is gone
+        if (t < 37.4 || t >= 46) F.state = 'hidden';
+        else {
+          const claps = [39.6, 40.6, 41.6, 42.6, 43.6];
+          Object.assign(F, {state: 'cine', x: 0, z: -53, y: 0.15, scale: 0.56, yaw: Math.PI, glow: 0.6, lean: 0,
+            anim: t >= 39.3 && t < 44.2 ? 'clap' : 'idle', clapK: Math.max(0, ...claps.map(c => 1 - Math.min(1, Math.abs(t - c) / 0.22))), tilt: 0.38 * ease(seg(t, 41, 42.2))});
+          F.demon.setOpacity(t < 39 ? seg(t, 37.4, 39) : 1 - seg(t, 45, 46));
+        }
+        G.flash(seg(t, 0.4, 1.2) * 0.4 * (1 - seg(t, 1.2, 2)) + seg(t, 46.2, 49.2));
         const s = G.shot;
-        if (t < 4.6) s(1.6, 1.9, -57.5, 0, 1.4, -64);
-        else s(0.4, 1.5, -58, 0, 1.8, -48);
+        if (t < 6.1) s(1.6, 1.9, -57.5, 0, 1.4, -64);
+        else if (t < 18) s(0.4, 1.5, -58, 0, 1.8, -48);
+        else if (t < 21.8) s(1.8, 1.7, -58.6, 0, 1.25, JZ);                                  // reaching for the chains
+        else if (t < 23.4) s(1.1, 1.65, -60.2, 0.1, 1.2, JZ);                          // his empty hand
+        else if (t < 31.8) { const k = seg(t, 23.4, 31.8); s(lerp(1.0, 0.6, k), 1.3, lerp(-58.8, -59.6, k), 0, 1.0, JZ); }  // on his knees
+        else if (t < 36.6) s(0.4, 2.75, -59.4, 0, 1.05, JZ);                                   // "God… why have you forsaken me?"
+        else if (t < 39.4 || t >= 44.4) s(-1.15, 0.95, -64.4, 0, 1.3, -53);                   // over his shoulder: the man in the corridor
+        else { const k = seg(t, 39.4, 44.4); s(0.25, 1.4, lerp(-58.5, -57.3, k), 0, 1.3, -53); }  // the slow clap
       },
       end: G => G.endChapter({big: 'Escaped', k: '脱出', p: 'Josiah got out of Sendai Hospital alive. Ryōmen Sukuna walks free in the city. Ending A: The Demon King Walks. Dodge Tadai\'s beam in Chapter 3 to face Sukuna in the Final Showdown.', next: null, unlock: [], replay: false})
     }
@@ -528,12 +576,13 @@ const ch4a = {
   stages: {
     escape: {kind: 'escape', objective: 'Escape Sendai Hospital: reach the emergency exit', barLabel: 'Reach the emergency exit (非常口)', tip: true,
       setup(G) { const {W, P} = G; W.lights('red'); W.ecgFlat = true; Object.assign(P, {x: 0.6, z: 9.2, yaw: Math.PI});
-        G.activate(G.B.sukuna, {x: -3.0, z: 13.0, yaw: Math.PI / 2, think: 2.2}); G._milestone = 0; },
+        G.activate(G.B.sukuna, {x: -3.0, z: 13.0, yaw: Math.PI / 2, think: 2.2}); G._milestone = 0; G._mlWait = 0; },
       progress: G => clamp((9.2 - G.P.z) / (9.2 - HOSPITAL.exitZ), 0, 1),
       reached: G => G.P.z < HOSPITAL.exitZ,
       update(G, dt) {
-        const k = clamp((9.2 - G.P.z) / (9.2 - HOSPITAL.exitZ), 0, 1), lines = [[0.25, SF, 'Mind the trolleys, Richards.'], [0.5, SR, 'Half way. We could do this all night.'], [0.78, SF, 'The green sign. Yes, run to the little green man.']];
-        if (G._milestone < lines.length && k > lines[G._milestone][0]) { const l = lines[G._milestone++]; G.say(l[1], l[2], 2.6, true); G.W.flicker = 0.8; }
+        const k = clamp((9.2 - G.P.z) / (9.2 - HOSPITAL.exitZ), 0, 1), lines = [[0.25, SF, 'Mind the trolleys, Richards.', 3.1], [0.5, SR, 'Half way. We could do this all night.', 4.5], [0.78, SF, 'The green sign. Yes, run to the little green man.', 5.4]];
+        if (G._mlWait > 0) G._mlWait -= dt;  // let the last taunt finish before the next
+        else if (G._milestone < lines.length && k > lines[G._milestone][0]) { const l = lines[G._milestone++]; G.say(l[1], l[2], l[3], true); G._mlWait = l[3]; G.W.flicker = 0.8; }
       },
       win: G => G.runCut('outro')}
   }

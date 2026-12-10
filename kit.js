@@ -281,6 +281,7 @@ export function makeAudio(shared, S) {
     stationChime() { [659, 784, 988, 784, 880, 1175].forEach((f, i) => tone(f, 'sine', 0.7, 0.07, 0, i * 0.32)); },
     trainBrake() { noise(2.4, 3600, 0.05, 'bandpass', 2200, 0, 8); tone(2600, 'sine', 2.2, 0.015, 2300); },
     beep() { tone(1046, 'sine', 0.14, 0.05); },
+    clap() { noise(0.07, 1600, 0.4, 'bandpass', 1100, 0, 1.2); noise(0.45, 1200, 0.05, 'bandpass', 700, 0.03, 1); },
     alarm() { [0, 0.5, 1, 1.5].forEach(d => { tone(880, 'square', 0.25, 0.04, 0, d); tone(660, 'square', 0.25, 0.04, 0, d + 0.25); }); },
     ritual() { tone(55, 'sine', 2.5, 0.12, 52); tone(82.4, 'triangle', 2.5, 0.05); noise(2.2, 180, 0.06, 'lowpass', 90); },
     qte() { tone(1760, 'square', 0.12, 0.06); tone(2349, 'square', 0.12, 0.05, 0, 0.1); },
