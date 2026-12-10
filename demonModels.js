@@ -46,6 +46,7 @@ export function buildModelDemon(scene, gltf, key, L, cfg = {}) {
   let mesh = null; model.traverse(o => { if (o.isSkinnedMesh) mesh = o; });
   mesh.castShadow = true; mesh.frustumCulled = false;
   const mat = mesh.material.clone(); mesh.material = mat;
+  if (L.silhouette) { mat.vertexColors = false; mat.map = null; mat.color.set(0x000000); mat.roughness = 1; mat.metalness = 0; mat.needsUpdate = true; }
   const baseEm = new THREE.Color(...(L.robeEm || [0, 0, 0])).multiplyScalar(0.06);
   mat.emissive = baseEm.clone();
   const bone = {}; model.traverse(o => { if (o.isBone) bone[o.name] = o; });
@@ -99,6 +100,9 @@ export function buildModelDemon(scene, gltf, key, L, cfg = {}) {
     else if (st === 'beam') { lx = rx = -0.6; lz = -1.1; rz = 1.1; mx = 0.12; chestX = 0.12; }
     else if (st === 'wail' || st === 'transition' || st === 'rise' || st === 'channel') { lz = -1.5; rz = 1.5; lx = rx = -0.4; mx = -0.45; chestX = -0.22; if (st === 'channel') { lx = rx = -2.6; lz = -0.4; rz = 0.4; } }
     else if (st === 'stun') { lx = rx = -2.3; lz = 0.5; rz = -0.5; foreL = foreR = -1.2; my = Math.sin(t * 30) * 0.08; mx = 0.3; chestX = 0.15; }
+    else if (st === 'clap') {  // a slow clap: B.clapK 0 (hands apart) .. 1 (together), B.tilt cocks the head
+      const c = B.clapK || 0; lx = rx = -1.25; rz = lerp(0.45, -0.36, c); lz = -rz; foreL = foreR = -0.9; my = B.tilt || 0; chestX = -0.04;
+    }
     else if (st === 'stagger') { lx = rx = 0.2; lz = -0.15; rz = 0.15; mx = 0.5; chestX = -0.2; crouch = 0.3; }
     else if (st === 'dying') { lz = -2.2; rz = 2.2; mx = -0.7; chestX = -0.3; }
     else act = false;
@@ -123,7 +127,7 @@ export function buildModelDemon(scene, gltf, key, L, cfg = {}) {
     }
     for (const s of ARMS) { const f = swing ? (s === swingArm ? (swing === 'R' ? foreR : foreL) : 0) : sideOf(s) === 'L' ? foreL : foreR; setRot('ForeArm_' + s, ch('f_' + s, f * S.armK, 12, dt), 0, 0); }
     setRot('Chest', ch('cx', chestX, 8, dt), ch('cy', chestY, 10, dt), 0);
-    setRot('Head', ch('mx', mx, 8, dt), 0, my);
+    setRot('Head', ch('mx', mx, 8, dt), 0, st === 'clap' || st === 'idle' ? ch('my', st === 'clap' ? my : (B.tilt || 0), 6, dt) : my);
 
     // legs: a walk cycle from the root's speed, a crouch to wind up, and a stride for the lunge itself
     const walkA = Math.min(1, speed / 2) * 0.45 * S.legK * (st === 'lunge' ? 0 : 1);

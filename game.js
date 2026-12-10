@@ -7,7 +7,7 @@ import {RenderPass} from 'three/addons/postprocessing/RenderPass.js';
 import {UnrealBloomPass} from 'three/addons/postprocessing/UnrealBloomPass.js';
 import {OutputPass} from 'three/addons/postprocessing/OutputPass.js';
 import {RoomEnvironment} from 'three/addons/environments/RoomEnvironment.js';
-import {BN, HIP0, newPose, stance, relaxed, crossedPose, runPose, walkPose, strafePose, whipPose, spinPose, dashPose, heavyPose, heavyAir, rollPose, healPose, flashPose, hurtPose, downPose, readyPose, sitPose} from './poses.js';
+import {BN, HIP0, newPose, stance, relaxed, crossedPose, runPose, walkPose, strafePose, whipPose, spinPose, dashPose, heavyPose, heavyAir, rollPose, healPose, flashPose, hurtPose, downPose, readyPose, sitPose, kneelPose, summonPose, starePose} from './poses.js';
 import {TAU, clamp, lerp, wrap, damp, dampA, ease, seg, rnd, loadScript, makeJosiah, makeGhosts, Trail, ChainFX, buildFX, makeAudio} from './kit.js';
 import {buildDemon, LOOKS} from './demons.js';
 import {loadBossModel} from './demonModels.js';
@@ -881,6 +881,9 @@ export async function start(opts = {}) {
       case 'cine:ready': readyPose(o, time); break;
       case 'cine:roll': rollPose(o, clamp(P.rollK, 0, 1)); rate = 30; directHip = true; ghostEvery = 0.04; break;
       case 'cine:hurt': hurtPose(o, 0.21); rate = 18; break;
+      case 'cine:kneel': kneelPose(o, time, P.up || 0); rate = 6; break;
+      case 'cine:summon': summonPose(o, time, P.strain || 0); rate = 16; break;
+      case 'cine:stare': starePose(o, time); rate = 8; break;
       case 'cine:heavy': heavyPose(o, P.riseK * TUNE.heavy.dur, TUNE.heavy); rate = 26; break;
       case 'roll': rollPose(o, clamp(P.t / TUNE.roll.dur, 0, 1)); rate = 30; directHip = true; ghostEvery = 0.04; break;
       case 'light': case 'light2': { const C = TUNE[st]; whipPose(o, st === 'light' ? 'R' : 'L', P.t, C); rate = 30; if (P.t > C.a0 && P.t < C.a1 + 0.04) ghostEvery = 0.05; break; }

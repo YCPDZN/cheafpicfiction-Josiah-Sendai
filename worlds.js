@@ -688,9 +688,11 @@ export function buildHospital(scene) {
     if (mode === 'dark') { I = 0.6; pe = 0.03; col = 0xff2020; }
     else if (mode === 'red') { I = 5 + Math.sin(t * 4) * 3; col = 0xff2020; pe = 0.1; }
     else if (mode === 'flicker') { I = 10 + (Math.random() < 0.06 ? -9 : 0); }
-    for (const l of lights) { l.intensity = I; l.color.set(col); }
-    panels.forEach((p, i) => { p.material.emissiveIntensity = mode === 'red' ? (Math.sin(t * 4 + i) > 0.6 ? 0.8 : 0.02) : pe; p.material.emissive.set(mode === 'red' ? 0xff2020 : 0xf0fff6); });
-    exitGlow.intensity = 4 + Math.sin(t * 3) * 1;
+    const band = z => z < -24 && z > -51;  // 'silhouette': only this stretch of corridor stays lit
+    for (const l of lights) { if (mode === 'silhouette') { l.intensity = band(l.position.z) ? 6 : 0.05; l.color.set(0xdfe8ff); } else { l.intensity = I; l.color.set(col); } }
+    panels.forEach((p, i) => { if (mode === 'silhouette') { p.material.emissiveIntensity = band(p.position.z) ? 0.9 : 0.01; p.material.emissive.set(0xeef4ff); return; }
+      p.material.emissiveIntensity = mode === 'red' ? (Math.sin(t * 4 + i) > 0.6 ? 0.8 : 0.02) : pe; p.material.emissive.set(mode === 'red' ? 0xff2020 : 0xf0fff6); });
+    exitGlow.intensity = mode === 'silhouette' ? 0.6 : 4 + Math.sin(t * 3) * 1;
   };
   return W;
 }
