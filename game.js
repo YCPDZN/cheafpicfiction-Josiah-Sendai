@@ -100,6 +100,7 @@ const CSS = `
 #g.touch #g-hud .items{display:none}
 #g.touch #g-bosses{bottom:auto;top:calc(max(16px,env(safe-area-inset-top)) + 34px);left:max(18px,env(safe-area-inset-left));transform:none;width:min(520px,calc(100% - 100px));gap:6px}
 #g.touch #g-tip{display:none}
+#g.chainless #g-btns [data-a="light"],#g.chainless #g-btns [data-a="heavy"]{display:none}
 #g-joy{position:absolute;width:120px;height:120px;margin:-60px 0 0 -60px;border-radius:50%;border:2px solid rgba(255,255,255,.25);background:rgba(0,0,0,.25);display:none}
 #g-joy i{position:absolute;left:50%;top:50%;width:52px;height:52px;margin:-26px 0 0 -26px;border-radius:50%;background:rgba(224,176,78,.55)}
 #g-btns{position:absolute;right:max(14px,env(safe-area-inset-right));bottom:max(14px,env(safe-area-inset-bottom));width:240px;height:236px}
@@ -208,6 +209,7 @@ export async function start(opts = {}) {
   const $ = id => document.getElementById(id);
   const isTouch = matchMedia('(pointer: coarse)').matches || ('ontouchstart' in window && !matchMedia('(pointer: fine)').matches);
   if (isTouch) root.classList.add('touch');
+  if (CH.chainless) root.classList.add('chainless');  // a chapter where Josiah's chains won't come: no attacks, no gold
 
   const A = makeAudio(opts.audio, S);
 
@@ -443,6 +445,7 @@ export async function start(opts = {}) {
     objective(s.objective || null, !!s.ritual);
     if (s.kind === 'explore') { explore = {i: 0, busy: 0}; showMarker(); }
     else { explore = null; marker.visible = false; }
+    if (s.tip !== false && !said.tip && CH.chainless) { said.tip = 1; tip('<kbd>WASD</kbd> move · <kbd>Mouse</kbd> camera (click) · <kbd>Space</kbd> roll · <kbd>E</kbd> coffee · <kbd>F</kbd> phone flash. Your chains won\'t come.', 11); }
     if (s.tip !== false && !said.tip) { said.tip = 1; tip('<kbd>WASD</kbd> move · <kbd>Mouse</kbd> camera (click) · <kbd>Left click</kbd> chain · <kbd>Right click</kbd> heavy · <kbd>Space</kbd> roll (then click to dash-strike) · <kbd>Q</kbd> lock on · <kbd>E</kbd> coffee · <kbd>F</kbd> phone flash', 11); }
   }
   function showMarker() {
@@ -488,6 +491,7 @@ export async function start(opts = {}) {
     if (a === 'roll' && P.st > 0) { stUse(TUNE.roll.cost); P.state = 'roll'; P.t = 0; P.dashQ = false;
       P.rollDir = l > 0.2 ? [mv[0] / l, mv[1] / l] : [Math.sin(P.yaw), Math.cos(P.yaw)];
       P.yaw = Math.atan2(P.rollDir[0], P.rollDir[1]); A.roll(); return true; }
+    if (ATK.includes(a) && CH.chainless) { A.empty(); return false; }
     if (ATK.includes(a) && P.st > 0) {
       stUse(TUNE[a].cost); P.state = a; P.t = 0; P.hitSet.clear(); P.slam = false;
       if (T) P.yaw = facingTo(T.x, T.z); else if (l > 0.2) P.yaw = Math.atan2(mv[0], mv[1]);
@@ -500,7 +504,7 @@ export async function start(opts = {}) {
     return false;
   }
   function perfectDodge() {
-    P.perfCd = 1.4; P.st = Math.min(TUNE.st, P.st + 20); ghosts.burst(3); goldA = 0.45; fovKick = Math.max(fovKick, -6);
+    P.perfCd = 1.4; P.st = Math.min(TUNE.st, P.st + 20); if (!CH.chainless) { ghosts.burst(3); goldA = 0.45; } fovKick = Math.max(fovKick, -6);
     slowmo = 0.35; setTimeout(() => { if (slowmo === 0.35) slowmo = 1; }, 420);
     pop('見切り', 'Perfect dodge'); A.perfect(); FX.burst(P.x, 1.2, P.z, 22, 0xffd060, 3);
   }
@@ -909,7 +913,7 @@ export async function start(opts = {}) {
     J.holder.position.set(P.x, (inCine ? P.cineY : 0) + (P.air || 0), P.z); J.holder.rotation.y = P.yaw + AP.yawOff;
     J.can.visible = st === 'heal'; J.phone.visible = st === 'flash' || P.phoneOut;
     J.holder.updateMatrixWorld(true);
-    if (ghostEvery && time - lastGhost >= ghostEvery) { lastGhost = time; ghosts.spawn(); }
+    if (ghostEvery && !CH.chainless && time - lastGhost >= ghostEvery) { lastGhost = time; ghosts.spawn(); }
   }
   function animateChains(dt) {
     const J = jFight, V = THREE.Vector3;
@@ -925,6 +929,7 @@ export async function start(opts = {}) {
       }
       trailR.update(null, dt, cam); trailL.update(null, dt, cam); return;
     }
+    if (CH.chainless) { chainR.hide(); chainL.hide(); trailR.update(null, dt, cam); trailL.update(null, dt, cam); return; }
     const hR = J.handR(new V()), hL = J.handL(new V());
     const fx = Math.sin(P.yaw), fz = Math.cos(P.yaw), sx = Math.cos(P.yaw), sz = -Math.sin(P.yaw), air = P.air || 0;
     const dangle = (ch, h, ph) => { const e = h.clone().add(new V(Math.sin(time * 2 + ph) * 0.12 + fx * 0.1, -0.55, Math.cos(time * 1.7 + ph) * 0.12 + fz * 0.1));

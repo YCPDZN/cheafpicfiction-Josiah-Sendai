@@ -469,6 +469,7 @@ const FIGURE = {id: 'figure', name: '', sub: '', hp: 1, poise: [1, 1], hover: 0,
 
 const ch4a = {
   id: 'ch4a', label: 'Chapter 4A', title: 'Flight', world: buildHospital, music: 41, branch: 'hit',
+  chainless: true,  // Tadai's beam took them: no chain attacks, no golden afterimages, no chains at his hands (game.js)
   card: {k: '逃走', n: 'Flight', d: 'Sendai Hospital, Ward 3 East · 20 November 2018, 03:14'},
   player: {hp: 100, start: 64, coffee: 2},
   bosses: [SUKUNA_CHASE, FIGURE], healLine: [SR, 'Hospital coffee, even. You poor thing.', 4.6, true], flashImmuneLine: [SF, 'Blink at us all you like.', 3, true],
