@@ -1,7 +1,7 @@
 // Sendai — the story. Seven chapters, one branch:
 //   Prologue: Arrival (airport) → 1 Operation: Sendai (the city) → 2 The Sendai Station (the train) → 3 Ambush (Kitayama)
 //   → the QTE at the end of Chapter 3 decides: hit by Tadai's beam → 4A Flight (Sendai Hospital), dodge it → 4B The Final Showdown.
-//   Sealing Sukuna in 4B unlocks 5 The Prime Secretary (Kitayama again, against his likeness).
+//   Sealing Sukuna in 4B unlocks 5 The Prime Secretary (Kitayama again, against him in person).
 // Each chapter: a world, its bosses (tuning + lines), cutscenes (timed events + an update that poses actors and the camera),
 // and stages (explore | fight | escape) that the engine in game.js runs.
 import {clamp, lerp, ease, seg, rnd} from './kit.js';
@@ -10,7 +10,7 @@ import {buildAirport, carouselPoint, buildCity, buildStation, CARRIAGE, buildGra
 export const ORDER = ['prologue', 'ch1', 'ch2', 'ch3', 'ch4a', 'ch4b', 'ch5'];
 
 const SF = 'Ryōmen Sukuna · front face', SR = 'Ryōmen Sukuna · rear face', JR = 'Josiah Richards', HALE = 'Office (D. Hale)';
-const HEAL = [SR, 'Canned coffee. The elixir of the civil service.', 2.6, true];
+const HEAL = [SR, 'Canned coffee. The elixir of the civil service.', 4.8, true];
 
 // little helpers for cut scripts
 // stretch a cutscene's original timeline to fit recorded voice lines: keys are [newTime, oldTime]
@@ -547,32 +547,34 @@ const SUKUNA = {id: 'sukuna', look: 'sukuna', name: '両面宿儺', sub: 'Ryōme
   ring: 0xff2a10, lockY: 2.9,
   moves: {swipe: {dmg: 16, combo: [2, 3], w: 0.78, reach: 4.2}, lunge: {dmg: 22, speed: 14}, barrage: {n: [2, 3], shot: 'arrow', color: 0xff3a2a, dmg: 9, speed: 13, fan: 3, spread: 0.35, gap: 0.6, y: 3},
     wail: {dmg: 18, r: 12}},
-  lines: {flash: [SR, 'Two faces, Richards. You can only dazzle one of them.', 2.6, true],
-    p2: [[0.8, SF, 'Enough play. Hida remembers how I fought.', 2.6, true], [3.8, SR, 'Four arms, civil servant. Count them as they land.', 2.6, true]]}};
+  lines: {flash: [SR, 'Two faces, Richards. You can only dazzle one of them.', 4.6, true],
+    p2: [[0.8, SF, 'Enough play. Hida remembers how I fought.', 4.4, true], [5.5, SR, 'Four arms, civil servant. Count them as they land.', 4.9, true]]}};
 
 const ch4b = {
   id: 'ch4b', label: 'Chapter 4B', title: 'The Final Showdown', world: s => buildGrave(s, 'domain'), music: 41, branch: 'dodge',
   card: {k: '決戦', n: 'The Final Showdown', d: 'Kitayama · 15 November 2018, 23:30'},
-  player: {coffee: 4}, bosses: [SUKUNA], healLine: HEAL, flashImmuneLine: [SF, 'We have seen your little lightning already.', 2.2, true],
+  player: {coffee: 4}, bosses: [SUKUNA], healLine: HEAL, flashImmuneLine: [SF, 'We have seen your little lightning already.', 3.3, true],
   mocks: ['Sixteen centuries, and they send us paperwork.', 'Takefurukuma brought an army. You brought a lanyard.', 'Lie down, Richards. We are so tired of lying down alone.', 'Your chains rattle so politely.'], firstStage: 'fight',
   cuts: {
     intro: {
-      len: 30.2,
+      len: 41.2,
       ev: [
         [0.05, G => { G.title(true); G.W.open = 1; G.W.pillar = 1; }],
         [3.4, G => G.title(false)],
         [3.6, G => { G.A.crack(); G.shake(1); G.FX.burst(GRAVE.x, 1, GRAVE.z, 60, 0xff2030, 6); }],
-        [7.0, G => { G.say(SF, 'Ahh. Air. It has been a long time since Takefurukuma.', 3.2, true); G.A.growl(1); }],
-        [10.4, G => { G.say(SR, 'And look, brother. The clerk who dodged.', 2.8, true); G.A.growl(0.72); }],
-        [13.6, G => G.say(SF, 'Tadai aimed for your heart and broke our seal instead. We ought to thank you.', 3.4, true)],
-        [17.2, G => G.say(JR, 'Don\'t. I\'m putting you back.', 2.2)],
-        [19.6, G => G.say(SR, 'With what? A lanyard and a can of coffee?', 2.6, true)],
-        [22.4, G => { G.say(JR, 'With these.', 1.8); G.A.chains(); }],
-        [24.2, G => { G.say(SF, 'Golden chains. How very imperial.', 2.2, true); G.A.laugh(1); }],
-        [26.6, G => { G.nameCard(G.B.sukuna, true); G.A.bossSting(); }],
-        [29.6, G => G.nameCard(null, false)]
+        [7.0, G => { G.say(SF, 'Ahh. Air. It has been a long time since Takefurukuma.', 6.5, true); G.A.growl(1); }],
+        [13.7, G => { G.say(SR, 'And look, brother. The clerk who dodged.', 3.5, true); G.A.growl(0.72); }],
+        [17.4, G => G.say(SF, 'Tadai aimed for your heart and broke our seal instead. We ought to thank you.', 6.7, true)],
+        [24.3, G => G.say(JR, 'Don\'t. I\'m putting you back.', 1.9)],
+        [26.3, G => G.say(SR, 'With what? A lanyard and a can of coffee?', 4.1, true)],
+        [30.6, G => { G.say(JR, 'With these.', 1.6); G.A.chains(); }],
+        [32.4, G => { G.say(SF, 'Golden chains. How very imperial.', 5.1, true); G.A.laugh(1); }],
+        [37.6, G => { G.nameCard(G.B.sukuna, true); G.A.bossSting(); }],
+        [40.6, G => G.nameCard(null, false)]
       ],
       update(G, t) {
+        // stretched to fit the recorded voice lines (CH4BSUKUNA1–7): keys are [newTime, oldTime]
+        t = retime(t, [[0, 0], [7, 7], [13.7, 10.4], [17.4, 13.6], [24.3, 17.2], [26.3, 19.6], [30.6, 22.4], [32.4, 24.2], [37.6, 26.6], [41.2, 30.2]]);
         const {P, W} = G, B = G.B.sukuna;
         W.pillar = 1 - seg(t, 20, 26) * 0.7;
         Object.assign(P, {x: 0, z: 3.2, yaw: Math.PI, cine: t < 22.4 ? 'idle' : 'ready', speed: 0, look: 0});
@@ -590,19 +592,21 @@ const ch4b = {
       end: G => G.beginPlay('fight')
     },
     outro: {
-      len: 25,
+      len: 32.2,
       ev: [
-        [0.5, G => G.say(SF, 'Sixteen centuries… undone by a civil servant on leave.', 3.2, true)],
-        [4.0, G => G.say(SR, 'Do not look so pleased, Richards. Tajiri Juko still walks. And Sendai still waits.', 3.6, true)],
-        [8.0, G => { G.A.crack(); G.shake(0.8); G.FX.burst(0, 2, -5, 60, 0xffc34a, 5); }],
-        [9.0, G => { G.say(JR, 'Back you go.', 1.8); G.A.chains(); }],
-        [13.0, G => { G.W.lights('restore'); G.A.victoryTone(); }],
-        [14.4, G => { G.phone(true, HALE, 'Josiah? It\'s afternoon in London. Please tell me you\'re on holiday.'); G.A.buzz(); G.P.phoneOut = true; }],
-        [18.6, G => { G.phone(false); G.P.phoneOut = false; G.say(JR, 'I am now. Mostly.', 2.2); }],
-        [21.4, G => G.say(JR, 'Juko\'s still out there. Leave means leave, they said.', 3)]
+        [0.5, G => G.say(SF, 'Sixteen centuries… undone by a civil servant on leave.', 5.8, true)],
+        [6.5, G => G.say(SR, 'Do not look so pleased, Richards. Tajiri Juko still walks. And Sendai still waits.', 8.0, true)],
+        [14.6, G => { G.A.crack(); G.shake(0.8); G.FX.burst(0, 2, -5, 60, 0xffc34a, 5); }],
+        [15.6, G => { G.say(JR, 'Back you go.', 1.9); G.A.chains(); }],
+        [19.6, G => { G.W.lights('restore'); G.A.victoryTone(); }],
+        [21.0, G => { G.phone(true, HALE, 'Josiah? It\'s afternoon in London. Please tell me you\'re on holiday.'); G.A.buzz(); G.P.phoneOut = true; }],
+        [25.2, G => { G.phone(false); G.P.phoneOut = false; G.say(JR, 'I am now. Mostly.', 2.7); }],
+        [28.0, G => G.say(JR, 'Juko\'s still out there. Leave means leave, they said.', 3.5)]
       ],
       start(G) { const B = G.B.sukuna; B.demon.setOpacity(1); Object.assign(B, {state: 'cine', x: 0, z: -5, y: 0.3, scale: 1.1, yaw: 0, anim: 'stagger', glow: 0.4}); },
       update(G, t) {
+        // stretched to fit the recorded voice lines (CH4BSUKUNA13–17): keys are [newTime, oldTime]
+        t = retime(t, [[0, 0], [0.5, 0.5], [6.5, 4.0], [14.6, 8.0], [28.0, 21.4], [32.2, 25]]);
         const {P, W} = G, B = G.B.sukuna;
         P.cine = t < 9 ? 'ready' : 'idle'; P.speed = 0; P.x = 0; P.z = 1.6; P.yaw = Math.PI;
         chainsIn(P, t, 8.6, 9.6); if (t > 12.6) P.chainsK = 1 - seg(t, 12.6, 13.6);
@@ -628,23 +632,31 @@ const ch4b = {
 /* ================================================================== */
 /* CHAPTER 5 · The Prime Secretary                                     */
 /* ================================================================== */
-// Unlocked only by sealing Ryōmen Sukuna (Chapter 4B). The Prime Secretary is a deity: he cannot stand
-// on the ground he made, so he never appears in person. He calls, and then he sends a likeness to fight for him.
+// Unlocked only by sealing Ryōmen Sukuna (Chapter 4B). The Prime Secretary is a deity who almost never appears
+// in person. He calls first, and then, for Josiah, he comes himself.
 const PS = 'The Prime Secretary';
-const SECRETARY = {id: 'secretary', name: '首席秘書官', sub: 'The Prime Secretary, present only as a likeness', hp: 2000, poise: [280, 330], p2: 0.5, speed: 2.3, thinkK: 1.15, scale: 1.35, hover: 0.6,
-  // the likeness: the_prime_secretary model (demonModels.js), a giant man in a black shirt and bow tie, hovering.
+const SECRETARY = {id: 'secretary', name: '首席秘書官', sub: 'The Prime Secretary, in person', hp: 2000, poise: [280, 330], p2: 0.5, speed: 2.3, thinkK: 1.15, scale: 1.35, hover: 0.6,
+  // his NOSTRA TACTICS I model (nt1_prime_secretary in demonModels.js), a giant man in a black shirt and bow tie, hovering.
+  // The realistic Tripo model is still there as 'the_prime_secretary' if wanted.
   // The look below is the parametric fallback: a faceless figure, white mask, gold eyes, gold crown, 宰 on the brow
   look: {robe: 0x0c0c12, robeEm: [0.1, 0.075, 0.015], mask: 0xf2ecd8, horns: 0, eyes: 'two', eyeCol: 0xffc34a, light: 0xffc34a,
-    arms: 2, armCol: 0x0c0c12, claw: 0xe0b04e, hair: 0x0a0a0a, h: 3.9, r: 1.1, tatters: false, crown: 0xe0b04e, mark: '宰', model: 'the_prime_secretary'},
+    arms: 2, armCol: 0x0c0c12, claw: 0xe0b04e, hair: 0x0a0a0a, h: 3.9, r: 1.1, tatters: false, crown: 0xe0b04e, mark: '宰', model: 'nt1_prime_secretary'},
   ring: 0xffc34a, blood: 0xffc34a, lockY: 3.8,
   moves: {swipe: {dmg: 15, combo: [2, 3], w: 0.75, reach: 4.8}, lunge: {dmg: 19, speed: 15}, barrage: {n: [4, 6], shot: 'orb', color: 0xffc34a, dmg: 9, speed: 12, fan: 3, spread: 0.3, gap: 0.4, y: 3.4},
     beam: {dmg: 22, w: 1.2, dur: 0.6, width: 1.1, color: 0xffc34a}, wail: {dmg: 18, r: 15}},
-  lines: {flash: [PS, 'Light? I was there when it was first switched on.', 3, true],
-    p2: [[0.8, PS, 'I reset this world once before, Mr Richards. I could do it again from here.', 3.8, true], [5.0, SF, 'He means it, clerk. Ask the other timeline.', 2.8, true]]}};
+  lines: {flash: [PS, 'Light? I was there when it was first switched on.', 4.1, true],
+    p2: [[0.8, PS, 'I reset this world once before, Mr Richards. I could do it again from here.', 5.6, true],
+      [6.5, JR, 'You wiped out everything once. I won\'t let you do it twice!', 4.2]]}};
+// Josiah, furious with the man he becomes: one line as the Prime Secretary's health crosses each mark
+// (his reply to the phase-2 threat is in SECRETARY.lines.p2 above)
+const RAGE = [[0.9, 'Camden was you? People died in Camden, and you call it a signature?', 4.8],
+  [0.75, 'Don\'t you dare call her "our mum". You just stood there and watched!', 4.6],
+  [0.3, 'If that\'s what I turn into, I\'d rather stay a clerk for ever!', 3.9],
+  [0.12, 'Look at me! You wrote every rule there is, so answer for one!', 4.4]];
 
 const ch5 = {
   id: 'ch5', label: 'Chapter 5', title: 'The Prime Secretary', music: 41,
-  // Kitayama again, just after Sukuna is sealed. When the likeness comes down, the night sky turns to old gold.
+  // Kitayama again, just after Sukuna is sealed. When he comes down, the night sky turns to old gold.
   world: s => {
     const W = buildGrave(s, 'night');
     const bg0 = s.background.clone(), fog0 = s.fog.color.clone(), bg1 = s.background.clone().setHex(0x3a2c0c), fog1 = s.fog.color.clone().setHex(0x4a3812);
@@ -652,57 +664,76 @@ const ch5 = {
     return W;
   },
   card: {k: '首席秘書官', n: 'The Prime Secretary', d: 'Kitayama · 16 November 2018, 00:12, the hour of the rat'},
-  bosses: [SECRETARY], healLine: [SR, 'Coffee, against a god. How very British.', 2.6, true], flashImmuneLine: [PS, 'Once was enough, Mr Richards.', 2.2, true],
-  mocks: ['He did warn you. Well. We did.', 'Our master\'s father sends his regards.', 'A likeness is all he sent, Richards. And look at you.'], firstStage: 'fight',
+  bosses: [SECRETARY], flashImmuneLine: [PS, 'Once was enough, Mr Richards.', 3.2, true],
+  mocks: [], firstStage: 'fight',
   cuts: {
     intro: {
-      len: 38,
+      len: 61.8,
+      // timed to the recorded voice lines (CH5PRIMESEC2–12); the two phone texts are unvoiced
       ev: [
         [0.05, G => { G.title(true); G.W.sky(0); }],
         [3.4, G => G.title(false)],
         [4.0, G => { G.phone(true, 'Withheld number', 'Mr Richards. You have put my son\'s student back in the ground. That was not yours to decide.'); G.A.buzz(); G.P.phoneOut = true; }],
-        [9.0, G => { G.phone(false); G.say(JR, 'Who is this? How did you get this number?', 2.6); }],
-        [12.0, G => { G.phone(true, 'Withheld number', 'I have every number, Mr Richards. I wrote most of them.'); G.A.buzz(); }],
-        [16.0, G => { G.phone(false); G.P.phoneOut = false; G.say(SR, 'Clerk. Put the phone away and run.', 2.6, true); G.A.growl(0.72); }],
-        [19.0, G => { G.say(SF, 'That is the father of Lord Zark. He does not come himself. He sends a likeness.', 3.4, true); G.A.growl(1); }],
-        [22.6, G => { G.W.flicker = 1.5; G.A.powerDown(); G.FX.burst(0, 8, -5.5, 60, 0xffc34a, 6); }],
-        [24.0, G => G.say(PS, 'A god cannot stand on the ground he made, Mr Richards. So I have sent you something to look at.', 3.8, true)],
-        [28.0, G => G.say(PS, 'Tajiri Juko was a pen. Camden was a signature. You have been reading my paperwork for weeks.', 3.8, true)],
-        [32.2, G => { G.say(JR, 'Then consider this a formal complaint.', 2.4); G.A.chains(); }],
-        [34.2, G => { G.nameCard(G.B.secretary, true); G.A.bossSting(); }],
-        [37.4, G => G.nameCard(null, false)]
+        [9.0, G => { G.phone(false); G.say(JR, 'Who is this? How did you get this number?', 2.8); }],
+        [12.0, G => { G.phone(true, 'Withheld number', 'I have had your number since the night you were born, Mr Richards.'); G.A.buzz(); }],
+        [16.0, G => { G.phone(false); G.P.phoneOut = false; }],
+        [17.0, G => { G.W.flicker = 1.5; G.A.powerDown(); G.FX.burst(0, 8, -5.5, 60, 0xffc34a, 6); }],
+        [18.4, G => G.say(PS, 'I do not usually come in person, Mr Richards. For you, I have made an exception.', 5.6, true)],
+        [24.6, G => G.say(PS, 'Tajiri Juko was a pen. Camden was a signature. You have been reading my paperwork for weeks.', 7.1, true)],
+        // Norwich Hospital, 1980: the night NOSTRA TACTICS I's Prime Secretary ending shows. The baby in that ward is Josiah.
+        [31.8, G => G.say(PS, 'Norwich Hospital. 1980. It was raining. Your mother kept saying, "There you are."', 7.1, true)],
+        [39.0, G => G.say(JR, '…How do you know that?', 1.9)],
+        [41.0, G => G.say(PS, 'I was standing at the foot of her bed. She never saw me.', 3.4, true)],
+        [44.5, G => { G.say(JR, 'Leave my mum out of your paperwork.', 2.8); G.A.chains(); }],
+        // the twist: the Prime Secretary is Josiah Richards, from the timeline he reset
+        [47.4, G => G.say(PS, 'Our mum, Josiah.', 3.1, true)],
+        [50.6, G => G.say(JR, '…What?', 1.1)],
+        [51.8, G => { G.say(PS, 'You are me.', 2.4, true); G.W.flicker = 1.2; G.A.growl(0.5); }],
+        [54.4, G => { G.say(JR, 'No. No, no, no— NO!', 3.2); G.shake(1); G.flash(0.6); G.W.flicker = 2; G.FX.burst(0, 1.4, 3.2, 70, 0xffc34a, 5); }],
+        [58.0, G => { G.nameCard(G.B.secretary, true); G.A.bossSting(); }],
+        [61.2, G => G.nameCard(null, false)]
       ],
       update(G, t) {
         const {P, W} = G, B = G.B.secretary;
-        W.sky(ease(seg(t, 22.6, 27)));
-        Object.assign(P, {x: 0, z: 3.2, yaw: Math.PI, cine: t < 32.2 ? 'idle' : 'ready', speed: 0, look: t < 16 ? Math.sin(t * 0.6) * 0.3 : 0});
-        chainsIn(P, t, 32.0, 33.4);
-        const d = ease(seg(t, 22.6, 28));
-        Object.assign(B, {state: t < 22.6 ? 'hidden' : 'cine', x: 0, z: -5.5, y: lerp(14, 0.6, d), scale: lerp(0.4, 1.35, d), yaw: 0, anim: t > 34 && t < 36 ? 'wail' : 'idle', glow: 1.2, lean: 0});
-        const s = G.shot;
+        W.sky(ease(seg(t, 17, 21.4)));
+        const cine = t < 44.5 ? 'idle' : t >= 54.4 && t < 58 ? 'hurt' : t >= 50.6 && t < 54.4 ? 'idle' : 'ready';
+        Object.assign(P, {x: 0, z: 3.2, yaw: Math.PI, cine, speed: 0, look: t < 16 ? Math.sin(t * 0.6) * 0.3 : 0});
+        chainsIn(P, t, 44.5, 45.9);
+        const d = ease(seg(t, 17, 22.4));
+        Object.assign(B, {state: t < 17 ? 'hidden' : 'cine', x: 0, z: -5.5, y: lerp(14, 0.6, d), scale: lerp(0.4, 1.35, d), yaw: 0, anim: t > 58 && t < 60 ? 'wail' : 'idle', glow: t >= 51.8 && t < 58 ? 1.8 : 1.2, lean: 0});
+        const s = G.shot, onJosiah = () => s(-1.5, 1.7, 5.2, 0, 1.6, 3.2), onHim = () => s(1.4, 5.4, -1.6, 0, 5.8, -5.5);
         if (t < 9) s(1.6, 1.7, 5.4, 0, 1.6, 3.2);
-        else if (t < 16) s(-1.5, 1.7, 5.2, 0, 1.6, 3.2);
-        else if (t < 22.6) s(1.2, 2.0, 0.5, 0, 1.6, GRAVE.z);
-        else if (t < 28) { const k = seg(t, 22.6, 28); s(lerp(2, 4, k), lerp(2, 3, k), lerp(6, 5, k), 0, lerp(8, 4.5, k), -5.5); }
-        else if (t < 32.2) s(1.4, 5.4, -1.6, 0, 5.8, -5.5);
-        else { const a = lerp(0.5, 1.6, ease(seg(t, 32.2, 38))); s(Math.sin(a) * 6, 2.6, 3.2 + Math.cos(a) * 6, 0, 3, -1.4); }
+        else if (t < 16) onJosiah();
+        else if (t < 17) s(1.2, 2.0, 0.5, 0, 1.6, GRAVE.z);
+        else if (t < 22.4) { const k = seg(t, 17, 22.4); s(lerp(2, 4, k), lerp(2, 3, k), lerp(6, 5, k), 0, lerp(8, 4.5, k), -5.5); }
+        else if (t >= 39 && t < 41) onJosiah();                            // "How do you know that?"
+        else if (t < 44.5) onHim();
+        else if (t < 47.4) s(1.6, 1.7, 5.4, 0, 1.6, 3.2);                  // "Leave my mum out of your paperwork."
+        else if (t < 50.6) onHim();                                        // "Our mum, Josiah."
+        else if (t < 51.8) onJosiah();                                     // "…What?"
+        else if (t < 54.4) { const k = ease(seg(t, 51.8, 54.4)); s(lerp(1.4, 0.5, k), lerp(5.4, 5.7, k), lerp(-1.6, -3.6, k), 0, 5.8, -5.5); }  // "You are me."
+        else if (t < 58) { const k = ease(seg(t, 54.4, 58)); s(lerp(-1.5, -3.2, k), lerp(1.7, 3.6, k), lerp(5.2, 8.4, k), 0, 1.4, 3.2); }  // he screams; the camera pulls away
+        else { const a = lerp(0.5, 1.6, ease(seg(t, 58, 61.8))); s(Math.sin(a) * 6, 2.6, 3.2 + Math.cos(a) * 6, 0, 3, -1.4); }
       },
       end: G => G.beginPlay('fight')
     },
     outro: {
-      len: 26,
+      len: 32.8,
+      // timed to the recorded voice lines (CH5BOSSFIGHT9–14)
       ev: [
-        [0.5, G => G.say(PS, 'You have broken a likeness, Mr Richards. Nothing more.', 3.2, true)],
-        [4.2, G => G.say(PS, 'I was never here. I am never anywhere. That is rather the point of me.', 3.6, true)],
-        [8.4, G => G.say(PS, 'Archamus will be along presently. Do give my regards to Whitehall.', 3.4, true)],
-        [12.0, G => { G.A.crack(); G.shake(0.8); G.FX.burst(0, 3, -5.5, 70, 0xffc34a, 6); }],
-        [13.0, G => G.A.victoryTone()],
-        [15.0, G => { G.say(SR, 'He let you win, clerk. Remember that.', 2.8, true); G.A.laugh(0.72); }],
-        [18.4, G => { G.phone(true, HALE, 'Josiah, a man rang for you. He said he was your new line manager.'); G.A.buzz(); G.P.phoneOut = true; }],
-        [22.8, G => { G.phone(false); G.P.phoneOut = false; G.say(JR, 'Tell him I\'m on leave.', 2.4); }]
+        [0.5, G => G.say(PS, 'Enough. You have made your point, Mr Richards.', 3.9, true)],
+        [4.5, G => G.say(PS, 'I am not usually anywhere, you understand. That is rather the point of me.', 5.5, true)],
+        [10.1, G => G.say(JR, 'You were in Norwich.', 2)],
+        [12.3, G => G.say(PS, 'Once. I had my reasons. They are not in your file.', 4.9, true)],
+        [17.3, G => G.say(PS, 'Archamus will be along presently. Do give my regards to Whitehall.', 4.8, true)],
+        [22.2, G => { G.A.crack(); G.shake(0.8); G.FX.burst(0, 3, -5.5, 70, 0xffc34a, 6); }],
+        [23.2, G => G.A.victoryTone()],
+        [25.2, G => { G.phone(true, HALE, 'Josiah, a man rang for you. He said he was your new line manager.'); G.A.buzz(); G.P.phoneOut = true; }],
+        [29.6, G => { G.phone(false); G.P.phoneOut = false; G.say(JR, 'Tell him I\'m on leave.', 2.2); }]
       ],
       start(G) { const B = G.B.secretary; B.demon.setOpacity(1); Object.assign(B, {state: 'cine', x: 0, z: -5.5, y: 0.6, scale: 1.35, yaw: 0, anim: 'stagger', glow: 0.4}); },
       update(G, t) {
+        t = retime(t, [[0, 0], [4.5, 4.1], [10.1, 8.4], [22.2, 12], [32.8, 22.6]]);  // stretched for the voice lines and the Norwich exchange: keys are [newTime, oldTime]
         const {P, W} = G, B = G.B.secretary;
         P.cine = t < 12 ? 'ready' : 'idle'; P.speed = 0; P.x = 0; P.z = 1.6; P.yaw = Math.PI;
         if (t > 12) P.chainsK = 1 - seg(t, 12, 13);
@@ -715,12 +746,16 @@ const ch5 = {
         else if (t < 18) { const k2 = seg(t, 12, 18); s(lerp(3, 4.6, k2), lerp(2.6, 4, k2), 4.6, 0, lerp(3, 7, k2), -5.5); }
         else { const a = 0.6 + (t - 18) * 0.05; s(Math.sin(a) * 4, 1.8, 1.6 + Math.cos(a) * 4, 0, 1.4, 1.6); }
       },
-      end: G => G.endChapter({big: 'Likeness Broken', k: '化身撃破', p: 'The Prime Secretary\'s likeness came apart over Kitayama. The Prime Secretary himself was never there. The hunt for Tajiri Juko goes on.', next: null, unlock: [], replay: false})
+      end: G => G.endChapter({big: 'Prime Secretary Repelled', k: '撃退', p: 'The Prime Secretary came to Kitayama in person, and Josiah drove him off. He is still out there. So is Tajiri Juko.', next: null, unlock: [], replay: false})
     }
   },
   stages: {
-    fight: {kind: 'fight', objective: 'Break the Prime Secretary\'s likeness',
-      setup(G) { const {W, P} = G; W.lights('normal'); W.sky(1); Object.assign(P, {x: 0, z: 3.2, yaw: Math.PI}); G.activate(G.B.secretary, {x: 0, z: -5.5, yaw: 0, think: 1.6}); },
+    fight: {kind: 'fight', objective: 'Defeat the Prime Secretary',
+      setup(G) { const {W, P} = G; W.lights('normal'); W.sky(1); Object.assign(P, {x: 0, z: 3.2, yaw: Math.PI}); G.activate(G.B.secretary, {x: 0, z: -5.5, yaw: 0, think: 1.6}); G._rage = 0; },
+      update(G) {
+        const B = G.B.secretary, k = B.hp / B.cfg.hp;
+        if (G._rage < RAGE.length && B.hp > 0 && k <= RAGE[G._rage][0]) { const [, text, dur] = RAGE[G._rage++]; G.say(JR, text, dur); }
+      },
       win: G => G.runCut('outro')}
   }
 };
